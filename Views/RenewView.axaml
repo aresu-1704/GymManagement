@@ -1,0 +1,279 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymManagement.ViewModels"
+             x:Class="GymManagement.Views.RenewView"
+             x:DataType="vm:RenewViewModel">
+
+    <Grid ColumnDefinitions="360,*" ColumnSpacing="18">
+        <!-- Left Column: Student Selection -->
+        <Border Grid.Column="0" Classes="card" Padding="18">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+                <StackPanel Grid.Row="0" Spacing="2">
+                    <TextBlock Text="Chọn học viên" Classes="section-title" />
+                    <TextBlock Text="Tìm theo họ tên và chọn người cần gia hạn" Classes="muted" />
+                </StackPanel>
+
+                <TextBox Grid.Row="1"
+                         Classes="input"
+                         Text="{Binding SearchText}"
+                         PlaceholderText="Tìm tên học viên..."
+                         Height="38" />
+
+                <Grid Grid.Row="2">
+                    <ListBox Classes="clean-list"
+                             ItemsSource="{Binding StudentChoices}"
+                             SelectedItem="{Binding SelectedStudent}"
+                             IsVisible="{Binding !IsEmptyList}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:StudentItemViewModel">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Border Grid.Column="0" Width="34" Height="34" CornerRadius="17" Background="#3B151A" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding Initials}" FontSize="12" FontWeight="Bold" Foreground="#FCA5A5"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="{Binding FullName}" FontSize="13.5" FontWeight="SemiBold"
+                                                   Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ExpiredDayText, StringFormat={}Hạn: {0}}" FontSize="11.5"
+                                                   Foreground="#94A3B8" />
+                                    </StackPanel>
+                                    <Border Grid.Column="2" CornerRadius="10" Padding="8,3"
+                                            VerticalAlignment="Center" Margin="6,0,0,0"
+                                            Background="{Binding StatusBackground}">
+                                        <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{Binding StatusForeground}" />
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel IsVisible="{Binding IsEmptyList}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+                        <TextBlock Text="Không có học viên phù hợp" FontWeight="SemiBold" Foreground="#CBD5E1" HorizontalAlignment="Center" />
+                        <TextBlock Text="Hãy thêm học viên mới trước khi gia hạn." FontSize="12.5" Foreground="#64748B" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- Right Column: Renewal Details & Options -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16" Margin="0,0,0,10">
+                <!-- Selected Student Summary Card -->
+                <Border Classes="card" Padding="24" IsVisible="{Binding HasSelectedStudent}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                        <Border Grid.Column="0" Width="54" Height="54" CornerRadius="27" Background="#DC2626">
+                            <TextBlock Text="{Binding SelectedStudent.Initials}" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="{Binding SelectedStudent.FullName}" FontSize="20" FontWeight="Bold" Foreground="#F8FAFC" />
+                                <Border CornerRadius="12" Padding="10,4" VerticalAlignment="Center"
+                                        Background="{Binding SelectedStudent.StatusBackground}">
+                                    <TextBlock Text="{Binding SelectedStudent.OverdueBadgeText}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{Binding SelectedStudent.StatusForeground}" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="18">
+                                <TextBlock FontSize="13" Foreground="#94A3B8">
+                                    <Run Text="SĐT: " />
+                                    <Run Text="{Binding SelectedStudent.PhoneDisplay}" FontWeight="Medium" Foreground="#E2E8F0" />
+                                </TextBlock>
+                                <TextBlock FontSize="13" Foreground="#94A3B8">
+                                    <Run Text="ĐK/GH gần nhất: " />
+                                    <Run Text="{Binding SelectedStudent.LastRegisterDateText}" FontWeight="Medium" Foreground="#E2E8F0" />
+                                </TextBlock>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Border Grid.Column="2" Background="#1B1B22" BorderBrush="#2E2E38" BorderThickness="1"
+                                CornerRadius="12" Padding="16,10" VerticalAlignment="Center">
+                            <StackPanel Spacing="2" HorizontalAlignment="Right">
+                                <TextBlock Text="Ngày hết hạn hiện tại" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding SelectedStudent.ExpiredDayText}" FontSize="18" FontWeight="Bold"
+                                           Foreground="#FCA5A5" HorizontalAlignment="Right" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- No student selected placeholder -->
+                <Border Classes="card" Padding="36" IsVisible="{Binding !HasSelectedStudent}">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                        <TextBlock Text="Chưa chọn học viên nào" FontSize="16" FontWeight="SemiBold" Foreground="#F8FAFC" HorizontalAlignment="Center" />
+                        <TextBlock Text="Chọn một học viên ở danh sách bên trái để thực hiện gia hạn." FontSize="13" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Renewal Options Card -->
+                <Border Classes="card" Padding="24">
+                    <StackPanel Spacing="18">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Chọn gói gia hạn" Classes="section-title" />
+                            <TextBlock Text="Chọn số tháng cố định, nhập số tháng tùy chỉnh hoặc chọn trực tiếp ngày hết hạn mới." Classes="muted" />
+                        </StackPanel>
+
+                        <UniformGrid Columns="3" Rows="2">
+                            <Button Classes="renew-option"
+                                    Classes.selected="{Binding IsMode1}"
+                                    Margin="0,0,10,10"
+                                    Command="{Binding SelectModeCommand}"
+                                    CommandParameter="1">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                    <TextBlock Text="1 tháng" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Gia hạn ngắn hạn" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="renew-option"
+                                    Classes.selected="{Binding IsMode3}"
+                                    Margin="0,0,10,10"
+                                    Command="{Binding SelectModeCommand}"
+                                    CommandParameter="3">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                    <TextBlock Text="3 tháng" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Gói phổ biến" FontSize="11.5" Foreground="#F87171" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="renew-option"
+                                    Classes.selected="{Binding IsMode6}"
+                                    Margin="0,0,0,10"
+                                    Command="{Binding SelectModeCommand}"
+                                    CommandParameter="6">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                    <TextBlock Text="6 tháng" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Nửa năm" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="renew-option"
+                                    Classes.selected="{Binding IsMode12}"
+                                    Margin="0,0,10,0"
+                                    Command="{Binding SelectModeCommand}"
+                                    CommandParameter="12">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                    <TextBlock Text="12 tháng" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Trọn gói 1 năm" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="renew-option"
+                                    Classes.selected="{Binding IsModeCustom}"
+                                    Margin="0,0,10,0"
+                                    Command="{Binding SelectModeCommand}"
+                                    CommandParameter="custom">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                    <TextBlock Text="Tùy chỉnh tháng" FontSize="15.5" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Nhập số tháng bất kỳ" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="renew-option"
+                                    Classes.selected="{Binding IsModeDate}"
+                                    Command="{Binding SelectModeCommand}"
+                                    CommandParameter="date">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                    <TextBlock Text="Ngày cụ thể" FontSize="15.5" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Chọn ngày hết hạn" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+
+                        <!-- Custom months input -->
+                        <Border IsVisible="{Binding IsModeCustom}"
+                                Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
+                                CornerRadius="10" Padding="16">
+                            <Grid ColumnDefinitions="*,180" ColumnSpacing="14">
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Nhập số tháng muốn gia hạn" FontSize="13.5" FontWeight="SemiBold" Foreground="#F8FAFC" />
+                                    <TextBlock Text="Giá trị hợp lệ từ 1 đến 120 tháng." FontSize="12" Foreground="#94A3B8" />
+                                </StackPanel>
+                                <TextBox Grid.Column="1"
+                                         Classes="input"
+                                         Text="{Binding CustomMonthsText}"
+                                         PlaceholderText="Ví dụ: 2, 4, 9..."
+                                         Height="40" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Specific date input -->
+                        <Border IsVisible="{Binding IsModeDate}"
+                                Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
+                                CornerRadius="10" Padding="16">
+                            <StackPanel Spacing="10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Chọn ngày hết hạn mới cụ thể" FontSize="13.5" FontWeight="SemiBold" Foreground="#F8FAFC" />
+                                    <TextBlock Text="Phải từ ngày hôm nay trở về sau." FontSize="12" Foreground="#94A3B8" />
+                                </StackPanel>
+                                <DatePicker Classes="input"
+                                            HorizontalAlignment="Left"
+                                            MinWidth="290"
+                                            SelectedDate="{Binding SpecificDate}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Preview & Confirm Card -->
+                <Border Classes="card-soft" Padding="24">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Xem trước kết quả gia hạn" FontSize="15" FontWeight="Bold" Foreground="#FCA5A5" />
+
+                        <Grid ColumnDefinitions="1*,Auto,1*,1*" ColumnSpacing="16">
+                            <Border Grid.Column="0" Background="#141418" CornerRadius="10" Padding="14,12" BorderBrush="#2E2E38" BorderThickness="1">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Hạn hiện tại" FontSize="12" Foreground="#94A3B8" />
+                                    <TextBlock Text="{Binding SelectedStudent.ExpiredDayText, FallbackValue='—'}"
+                                               FontSize="19" FontWeight="Bold" Foreground="#E2E8F0" />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Grid.Column="1" Text="→" FontSize="22" FontWeight="Bold" Foreground="#EF4444"
+                                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+
+                            <Border Grid.Column="2" Background="#DC2626" CornerRadius="10" Padding="14,12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Ngày hết hạn mới" FontSize="12" Foreground="#FEE2E2" />
+                                    <TextBlock Text="{Binding PreviewNewExpiredText}"
+                                               FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="3" Background="#141418" CornerRadius="10" Padding="14,12" BorderBrush="#7F1D1D" BorderThickness="1">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Ngày ĐK / gia hạn" FontSize="12" Foreground="#94A3B8" />
+                                    <TextBlock Text="{Binding PreviewRegisterDateText}"
+                                               FontSize="19" FontWeight="Bold" Foreground="#FCA5A5" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="{Binding PreviewNote}"
+                                   FontSize="13"
+                                   Foreground="#E2E8F0"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding !HasError}" />
+
+                        <Border IsVisible="{Binding HasError}"
+                                Background="#301014" BorderBrush="#991B1B" BorderThickness="1"
+                                CornerRadius="9" Padding="12,9">
+                            <TextBlock Text="{Binding ErrorMessage}" Foreground="#FCA5A5" FontSize="13" TextWrapping="Wrap" />
+                        </Border>
+
+                        <Button Classes="primary"
+                                Content="Xác nhận gia hạn &amp; lưu Excel"
+                                Height="46"
+                                FontSize="14.5"
+                                HorizontalAlignment="Right"
+                                Padding="28,0"
+                                IsEnabled="{Binding CanConfirm}"
+                                Command="{Binding ConfirmRenewCommand}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

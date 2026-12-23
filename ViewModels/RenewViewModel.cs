@@ -1,0 +1,276 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GymManagement.Services;
+
+namespace GymManagement.ViewModels;
+
+public partial class RenewViewModel : ViewModelBase
+{
+    private readonly StudentService _studentService;
+    private readonly Action<string, bool> _notify;
+    private readonly Action _onDataChanged;
+
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial StudentItemViewModel? SelectedStudent { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasSelectedStudent { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsEmptyList { get; set; }
+
+    // Mode: "1", "3", "6", "12", "custom", "date"
+    [ObservableProperty]
+    public partial string SelectedMode { get; set; } = "3";
+
+    [ObservableProperty]
+    public partial bool IsMode1 { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsMode3 { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool IsMode6 { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsMode12 { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsModeCustom { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsModeDate { get; set; }
+
+    [ObservableProperty]
+    public partial string CustomMonthsText { get; set; } = "2";
+
+    [ObservableProperty]
+    public partial DateTimeOffset? SpecificDate { get; set; } = DateTimeOffset.Now.AddMonths(1);
+
+    [ObservableProperty]
+    public partial string PreviewNewExpiredText { get; set; } = "—";
+
+    [ObservableProperty]
+    public partial string PreviewRegisterDateText { get; set; } = DateTime.Today.ToString("dd/MM/yyyy");
+
+    [ObservableProperty]
+    public partial string PreviewNote { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ErrorMessage { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasError { get; set; }
+
+    [ObservableProperty]
+    public partial bool CanConfirm { get; set; }
+
+    public ObservableCollection<StudentItemViewModel> StudentChoices { get; } = new();
+
+    public RenewViewModel(
+        StudentService studentService,
+        Action<string, bool> notify,
+        Action onDataChanged)
+    {
+        _studentService = studentService;
+        _notify = notify;
+        _onDataChanged = onDataChanged;
+        Refresh();
+    }
+
+    partial void OnSearchTextChanged(string value) => LoadChoices(SelectedStudent?.Id);
+
+    partial void OnSelectedStudentChanged(StudentItemViewModel? value)
+    {
+        HasSelectedStudent = value != null;
+        if (value != null)
+        {
+            var baseDate = value.ExpiredDay < DateTime.Today ? DateTime.Today : value.ExpiredDay;
+            SpecificDate = new DateTimeOffset(baseDate.AddMonths(1));
+        }
+        UpdatePreview();
+    }
+
+    partial void OnSelectedModeChanged(string value)
+    {
+        IsMode1 = value == "1";
+        IsMode3 = value == "3";
+        IsMode6 = value == "6";
+        IsMode12 = value == "12";
+        IsModeCustom = value == "custom";
+        IsModeDate = value == "date";
+        UpdatePreview();
+    }
+
+    partial void OnCustomMonthsTextChanged(string value) => UpdatePreview();
+    partial void OnSpecificDateChanged(DateTimeOffset? value) => UpdatePreview();
+
+    public void Refresh(Guid? selectStudentId = null)
+    {
+        LoadChoices(selectStudentId ?? SelectedStudent?.Id);
+        UpdatePreview();
+    }
+
+    public void SelectStudentById(Guid id)
+    {
+        SearchText = string.Empty;
+        LoadChoices(id);
+        UpdatePreview();
+    }
+
+    private void LoadChoices(Guid? preferredId)
+    {
+        var today = DateTime.Today;
+        var list = string.IsNullOrWhiteSpace(SearchText)
+            ? _studentService.GetAll().ToList()
+            : _studentService.FindByName(SearchText);
+
+        StudentChoices.Clear();
+        foreach (var s in list)
+            StudentChoices.Add(new StudentItemViewModel(s, today));
+
+        IsEmptyList = StudentChoices.Count == 0;
+
+        if (preferredId.HasValue)
+        {
+            SelectedStudent = StudentChoices.FirstOrDefault(s => s.Id == preferredId.Value)
+                ?? StudentChoices.FirstOrDefault();
+        }
+        else if (SelectedStudent == null)
+        {
+            SelectedStudent = StudentChoices.FirstOrDefault();
+        }
+    }
+
+    [RelayCommand]
+    private void SelectMode(string mode)
+    {
+        SelectedMode = mode;
+    }
+
+    private void UpdatePreview()
+    {
+        ClearError();
+        PreviewRegisterDateText = DateTime.Today.ToString("dd/MM/yyyy");
+
+        if (SelectedStudent == null)
+        {
+            PreviewNewExpiredText = "—";
+            PreviewNote = "Vui lòng chọn một học viên để xem ngày hết hạn mới.";
+            CanConfirm = false;
+            return;
+        }
+
+        var student = SelectedStudent.Model;
+        bool isOverdue = student.IsExpired(DateTime.Today);
+
+        if (SelectedMode == "date")
+        {
+            if (SpecificDate == null)
+            {
+                PreviewNewExpiredText = "—";
+                PreviewNote = "Vui lòng chọn ngày hết hạn cụ thể.";
+                CanConfirm = false;
+                return;
+            }
+
+            var target = SpecificDate.Value.DateTime.Date;
+            PreviewNewExpiredText = target.ToString("dd/MM/yyyy");
+            if (target < DateTime.Today)
+            {
+                ShowError("Ngày hết hạn mới không được trước ngày hôm nay.");
+                PreviewNote = string.Empty;
+                CanConfirm = false;
+                return;
+            }
+
+            PreviewNote = $"Đặt ngày hết hạn cụ thể là {target:dd/MM/yyyy}.";
+            CanConfirm = true;
+            return;
+        }
+
+        int months;
+        if (SelectedMode == "custom")
+        {
+            if (!int.TryParse(CustomMonthsText?.Trim(), out months) || months <= 0 || months > 120)
+            {
+                PreviewNewExpiredText = "—";
+                ShowError("Vui lòng nhập số tháng hợp lệ (từ 1 đến 120).");
+                PreviewNote = string.Empty;
+                CanConfirm = false;
+                return;
+            }
+        }
+        else if (!int.TryParse(SelectedMode, out months))
+        {
+            months = 1;
+        }
+
+        var newDate = student.CalculateRenewedExpiredDay(months);
+        PreviewNewExpiredText = newDate.ToString("dd/MM/yyyy");
+        PreviewNote = isOverdue
+            ? $"Học viên đã quá hạn {SelectedStudent.OverdueDays} ngày nên cộng {months} tháng tính từ hôm nay ({DateTime.Today:dd/MM/yyyy})."
+            : $"Cộng thêm {months} tháng tính từ ngày hết hạn hiện tại ({student.ExpiredDay:dd/MM/yyyy}).";
+        CanConfirm = true;
+    }
+
+    [RelayCommand]
+    private void ConfirmRenew()
+    {
+        if (SelectedStudent == null)
+        {
+            ShowError("Vui lòng chọn học viên cần gia hạn.");
+            return;
+        }
+
+        try
+        {
+            var id = SelectedStudent.Id;
+            var name = SelectedStudent.FullName;
+
+            Models.Student updated;
+            if (SelectedMode == "date")
+            {
+                if (SpecificDate == null)
+                {
+                    ShowError("Vui lòng chọn ngày hết hạn cụ thể.");
+                    return;
+                }
+                updated = _studentService.RenewStudentToDate(id, SpecificDate.Value.DateTime.Date);
+            }
+            else
+            {
+                int months = SelectedMode == "custom"
+                    ? int.Parse(CustomMonthsText.Trim())
+                    : int.Parse(SelectedMode);
+                updated = _studentService.RenewStudent(id, months);
+            }
+
+            _onDataChanged();
+            SelectStudentById(updated.Id);
+            _notify($"Đã gia hạn thành công cho {name}. Hạn mới: {updated.ExpiredDay:dd/MM/yyyy}.", false);
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+    }
+
+    private void ShowError(string message)
+    {
+        ErrorMessage = message;
+        HasError = true;
+    }
+
+    private void ClearError()
+    {
+        ErrorMessage = string.Empty;
+        HasError = false;
+    }
+}

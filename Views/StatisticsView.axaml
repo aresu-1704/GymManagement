@@ -1,0 +1,203 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymManagement.ViewModels"
+             x:Class="GymManagement.Views.StatisticsView"
+             x:DataType="vm:StatisticsViewModel">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="22" Margin="0,0,0,16">
+
+            <!-- SECTION 1: THỐNG KÊ THÁNG NÀY -->
+            <Border Classes="card" Padding="24">
+                <StackPanel Spacing="18">
+                    <!-- Section Header & Month/Year Filter -->
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="1. Thống kê đăng ký / gia hạn theo tháng" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Lọc số lượng và danh sách học viên có đăng ký hoặc gia hạn trong tháng/năm đã chọn." Classes="muted" />
+                        </StackPanel>
+
+                        <ComboBox Grid.Column="1"
+                                  Classes="input"
+                                  Width="135"
+                                  Height="38"
+                                  ItemsSource="{Binding Months}"
+                                  SelectedItem="{Binding SelectedMonth}" />
+
+                        <ComboBox Grid.Column="2"
+                                  Classes="input"
+                                  Width="110"
+                                  Height="38"
+                                  ItemsSource="{Binding Years}"
+                                  SelectedItem="{Binding SelectedYear}" />
+
+                        <Button Grid.Column="3"
+                                Classes="secondary"
+                                Content="Tháng hiện tại"
+                                Height="38"
+                                Command="{Binding ResetToCurrentMonthCommand}" />
+                    </Grid>
+
+                    <!-- Highlight Metric + Yearly Mini Bar Chart -->
+                    <Grid ColumnDefinitions="260,*" ColumnSpacing="18">
+                        <Border Grid.Column="0" CornerRadius="14" Padding="22" BorderBrush="#991B1B" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                    <GradientStop Color="#7F1D1D" Offset="0" />
+                                    <GradientStop Color="#DC2626" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel VerticalAlignment="Center" Spacing="6">
+                                <TextBlock Text="{Binding SelectedPeriodLabel}" FontSize="13" FontWeight="Medium" Foreground="#FEE2E2" />
+                                <TextBlock Text="{Binding MonthlyCount}" FontSize="44" FontWeight="Bold" Foreground="#FFFFFF" />
+                                <TextBlock Text="học viên đăng ký / gia hạn" FontSize="13" Foreground="#FEF2F2" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 12-Month Bar Chart -->
+                        <Border Grid.Column="1" Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
+                                CornerRadius="14" Padding="18,14">
+                            <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                                <TextBlock Grid.Row="0"
+                                           Text="{Binding SelectedYear, StringFormat={}Biểu đồ đăng ký / gia hạn năm {0}}"
+                                           FontSize="12.5" FontWeight="SemiBold" Foreground="#CBD5E1" />
+
+                                <ItemsControl Grid.Row="1" ItemsSource="{Binding YearlyBars}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="12" Rows="1" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:MonthlyBarItem">
+                                            <StackPanel VerticalAlignment="Bottom" Spacing="4" HorizontalAlignment="Center">
+                                                <TextBlock Text="{Binding Count}" FontSize="11" FontWeight="SemiBold"
+                                                           Foreground="{Binding TextColor}" HorizontalAlignment="Center" />
+                                                <Border Width="22"
+                                                        Height="{Binding BarHeight}"
+                                                        CornerRadius="5,5,2,2"
+                                                        Background="{Binding FillColor}"
+                                                        HorizontalAlignment="Center" />
+                                                <TextBlock Text="{Binding MonthLabel}" FontSize="11"
+                                                           Foreground="{Binding TextColor}" HorizontalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Filtered Monthly Students Table -->
+                    <Border BorderBrush="#27272F" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+                        <StackPanel>
+                            <Border Background="#1C1C23" Padding="16,10" BorderBrush="#27272F" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="2*,1.2*,1.2*,1.2*,1.1*">
+                                    <TextBlock Grid.Column="0" Text="HỌ VÀ TÊN" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                                    <TextBlock Grid.Column="1" Text="SỐ ĐIỆN THOẠI" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                                    <TextBlock Grid.Column="2" Text="NGÀY ĐK / GH" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                                    <TextBlock Grid.Column="3" Text="NGÀY HẾT HẠN" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                                    <TextBlock Grid.Column="4" Text="TRẠNG THÁI" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                                </Grid>
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding MonthlyStudents}" IsVisible="{Binding HasMonthlyStudents}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StudentItemViewModel">
+                                        <Border Background="#141418" BorderBrush="#22222A" BorderThickness="0,0,0,1" Padding="16,10">
+                                            <Grid ColumnDefinitions="2*,1.2*,1.2*,1.2*,1.1*">
+                                                <TextBlock Grid.Column="0" Text="{Binding FullName}" FontSize="13.5" FontWeight="SemiBold" Foreground="#F8FAFC" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding PhoneDisplay}" FontSize="13" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding LastRegisterDateText}" FontSize="13" FontWeight="Medium" Foreground="#FCA5A5" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="3" Text="{Binding ExpiredDayText}" FontSize="13" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                                                <Border Grid.Column="4" CornerRadius="11" Padding="10,3" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                        Background="{Binding StatusBackground}">
+                                                    <TextBlock Text="{Binding StatusText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding StatusForeground}" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock IsVisible="{Binding !HasMonthlyStudents}"
+                                       Text="Không có học viên nào đăng ký hoặc gia hạn trong tháng này."
+                                       FontSize="13" Foreground="#94A3B8"
+                                       Margin="16,24"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- SECTION 2: HỌC VIÊN QUÁ HẠN -->
+            <Border Classes="card" Padding="24">
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="2. Học viên quá hạn" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Danh sách học viên có ngày hết hạn trước ngày hôm nay, sắp xếp theo mức độ quá hạn lâu nhất." Classes="muted" />
+                        </StackPanel>
+
+                        <Border Grid.Column="1" Background="#301014" BorderBrush="#991B1B" BorderThickness="1"
+                                CornerRadius="18" Padding="14,6" VerticalAlignment="Center">
+                            <TextBlock FontSize="13" FontWeight="Bold" Foreground="#F87171">
+                                <Run Text="{Binding OverdueCount}" />
+                                <Run Text=" học viên quá hạn" />
+                            </TextBlock>
+                        </Border>
+                    </Grid>
+
+                    <Border BorderBrush="#27272F" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+                        <StackPanel>
+                            <Border Background="#1C1C23" Padding="16,10" BorderBrush="#27272F" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="2.2*,1.2*,1.2*,1.3*,140">
+                                    <TextBlock Grid.Column="0" Text="HỌ VÀ TÊN" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                                    <TextBlock Grid.Column="1" Text="SỐ ĐIỆN THOẠI" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                                    <TextBlock Grid.Column="2" Text="NGÀY HẾT HẠN" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                                    <TextBlock Grid.Column="3" Text="SỐ NGÀY QUÁ HẠN" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                                    <TextBlock Grid.Column="4" Text="THAO TÁC" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right" />
+                                </Grid>
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding OverdueStudents}" IsVisible="{Binding HasOverdueStudents}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StudentItemViewModel">
+                                        <Border Background="#141418" BorderBrush="#22222A" BorderThickness="0,0,0,1" Padding="16,11">
+                                            <Grid ColumnDefinitions="2.2*,1.2*,1.2*,1.3*,140">
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                    <Border Width="32" Height="32" CornerRadius="16" Background="#301014">
+                                                        <TextBlock Text="{Binding Initials}" FontSize="11.5" FontWeight="Bold" Foreground="#F87171"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding FullName}" FontSize="13.5" FontWeight="SemiBold" Foreground="#F8FAFC" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding PhoneDisplay}" FontSize="13" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding ExpiredDayText}" FontSize="13" FontWeight="Medium" Foreground="#F87171" VerticalAlignment="Center" />
+                                                <Border Grid.Column="3" CornerRadius="11" Padding="10,4" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                        Background="#301014">
+                                                    <TextBlock Text="{Binding OverdueBadgeText}" FontSize="11.5" FontWeight="Bold" Foreground="#F87171" />
+                                                </Border>
+                                                <Button Grid.Column="4" Classes="table-action-primary" Content="Gia hạn ngay"
+                                                        HorizontalAlignment="Right"
+                                                        Command="{Binding $parent[UserControl].((vm:StatisticsViewModel)DataContext).RenewNowCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel IsVisible="{Binding !HasOverdueStudents}" Margin="16,28" Spacing="4" HorizontalAlignment="Center">
+                                <TextBlock Text="Không có học viên nào bị quá hạn." FontSize="14" FontWeight="SemiBold"
+                                           Foreground="#4ADE80" HorizontalAlignment="Center" />
+                                <TextBlock Text="Tất cả hội viên đều còn hiệu lực tập luyện." FontSize="12.5"
+                                           Foreground="#94A3B8" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

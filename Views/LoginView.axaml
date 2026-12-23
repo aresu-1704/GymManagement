@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymManagement.ViewModels"
+             x:Class="GymManagement.Views.LoginView"
+             x:DataType="vm:LoginViewModel">
+
+    <Border>
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#09090B" Offset="0" />
+                <GradientStop Color="#160B0D" Offset="0.55" />
+                <GradientStop Color="#2B0E12" Offset="1" />
+            </LinearGradientBrush>
+        </Border.Background>
+
+        <Border Classes="card"
+                Width="410"
+                Padding="38,40"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                BorderBrush="#3F1D21">
+            <StackPanel Spacing="22">
+                <StackPanel Spacing="10" HorizontalAlignment="Center">
+                    <Border Width="58" Height="58" CornerRadius="16" Background="#DC2626" BorderBrush="#F87171" BorderThickness="1" HorizontalAlignment="Center">
+                        <!-- [ICON PLACEHOLDER] Logo phòng gym - thay bằng: <Image Source="avares://GymManagement/Assets/Images/logo.png" Width="32" Height="32" /> -->
+                        <Path Data="M3,10 H5 V14 H3 Z M5,8 H8 V16 H5 Z M8,11 H16 V13 H8 Z M16,8 H19 V16 H16 Z M19,10 H21 V14 H19 Z"
+                              Fill="#FFFFFF" Width="28" Height="28" Stretch="Uniform"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="Toàn Gym Sport HD"
+                               FontSize="22"
+                               FontWeight="Bold"
+                               Foreground="#F8FAFC"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Đăng nhập Admin"
+                               FontSize="14"
+                               FontWeight="Medium"
+                               Foreground="#FCA5A5"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Tên đăng nhập" Classes="label" />
+                        <TextBox Classes="input"
+                                 Text="{Binding Username}"
+                                 PlaceholderText="Nhập tên đăng nhập"
+                                 Height="44" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Mật khẩu" Classes="label" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox Grid.Column="0"
+                                     Classes="input"
+                                     Text="{Binding Password}"
+                                     PasswordChar="{Binding PasswordChar}"
+                                     PlaceholderText="Nhập mật khẩu"
+                                     Height="44" />
+                            <Button Grid.Column="1"
+                                    Classes="ghost"
+                                    Margin="8,0,0,0"
+                                    Height="44"
+                                    Padding="12,0"
+                                    Command="{Binding ToggleShowPasswordCommand}"
+                                    ToolTip.Tip="Hiện / ẩn mật khẩu">
+                                <!-- [ICON PLACEHOLDER] Icon hiện/ẩn mật khẩu - thay bằng: <Image Source="avares://GymManagement/Assets/Images/eye.png" Width="18" Height="18" /> -->
+                                <Path Data="M12,4.5 C7,4.5 2.73,7.61 1,12 C2.73,16.39 7,19.5 12,19.5 C17,19.5 21.27,16.39 23,12 C21.27,7.61 17,4.5 12,4.5 Z M12,17 C9.24,17 7,14.76 7,12 C7,9.24 9.24,7 12,7 C14.76,7 17,9.24 17,12 C17,14.76 14.76,17 12,17 Z M12,9 C10.34,9 9,10.34 9,12 C9,13.66 10.34,15 12,15 C13.66,15 15,13.66 15,12 C15,10.34 13.66,9 12,9 Z"
+                                      Fill="#CBD5E1" Width="18" Height="18" Stretch="Uniform" />
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Error Message -->
+                <Border IsVisible="{Binding HasError}"
+                        Background="#301014"
+                        BorderBrush="#991B1B"
+                        BorderThickness="1"
+                        CornerRadius="9"
+                        Padding="12,10">
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="#FCA5A5"
+                               FontSize="13"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <Button Classes="primary"
+                        Content="Đăng nhập"
+                        Height="46"
+                        FontSize="14.5"
+                        HorizontalAlignment="Stretch"
+                        IsDefault="True"
+                        Command="{Binding LoginCommand}" />
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>

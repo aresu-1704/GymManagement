@@ -1,0 +1,265 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymManagement.ViewModels"
+             x:Class="GymManagement.Views.StudentsView"
+             x:DataType="vm:StudentsViewModel">
+
+    <Grid>
+        <!-- Main Content -->
+        <Grid RowDefinitions="Auto,*" RowSpacing="16">
+            <!-- Toolbar Card -->
+            <Border Grid.Row="0" Classes="card" Padding="18,16">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBox Grid.Column="0"
+                                 Classes="input"
+                                 Text="{Binding SearchText}"
+                                 PlaceholderText="Tìm kiếm học viên theo họ tên..."
+                                 Height="40" />
+                        <Button Grid.Column="1"
+                                Classes="ghost"
+                                Content="Xóa lọc"
+                                Margin="10,0,0,0"
+                                Height="40"
+                                Command="{Binding ClearSearchCommand}" />
+                        <Button Grid.Column="2"
+                                Classes="primary"
+                                Content="+ Thêm học viên"
+                                Margin="10,0,0,0"
+                                Height="40"
+                                Padding="18,0"
+                                Command="{Binding OpenAddFormCommand}" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                            <Button Classes="chip"
+                                    Classes.selected="{Binding IsFilterAll}"
+                                    Content="Tất cả"
+                                    Command="{Binding SetFilterCommand}"
+                                    CommandParameter="all" />
+                            <Button Classes="chip"
+                                    Classes.selected="{Binding IsFilterActive}"
+                                    Content="Còn hạn"
+                                    Command="{Binding SetFilterCommand}"
+                                    CommandParameter="active" />
+                            <Button Classes="chip"
+                                    Classes.selected="{Binding IsFilterToday}"
+                                    Content="Hết hạn hôm nay"
+                                    Command="{Binding SetFilterCommand}"
+                                    CommandParameter="today" />
+                            <Button Classes="chip"
+                                    Classes.selected="{Binding IsFilterExpired}"
+                                    Content="Hết hạn"
+                                    Command="{Binding SetFilterCommand}"
+                                    CommandParameter="expired" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Column="1"
+                                   VerticalAlignment="Center"
+                                   FontSize="12.5"
+                                   Foreground="#94A3B8">
+                            <Run Text="Hiển thị " />
+                            <Run Text="{Binding FilteredCount}" FontWeight="SemiBold" Foreground="#EF4444" />
+                            <Run Text=" / " />
+                            <Run Text="{Binding TotalCount}" FontWeight="SemiBold" Foreground="#F8FAFC" />
+                            <Run Text=" học viên" />
+                        </TextBlock>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Table Card -->
+            <Border Grid.Row="1" Classes="card" Padding="0" ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*">
+                    <!-- Table Header -->
+                    <Border Grid.Row="0" Background="#1C1C23" BorderBrush="#27272F" BorderThickness="0,0,0,1" Padding="20,12">
+                        <Grid ColumnDefinitions="2.2*,1.2*,1.15*,1.15*,1.25*,210">
+                            <TextBlock Grid.Column="0" Text="HỌ VÀ TÊN" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                            <TextBlock Grid.Column="1" Text="SỐ ĐIỆN THOẠI" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                            <TextBlock Grid.Column="2" Text="NGÀY ĐK / GH" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                            <TextBlock Grid.Column="3" Text="NGÀY HẾT HẠN" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                            <TextBlock Grid.Column="4" Text="TRẠNG THÁI" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" />
+                            <TextBlock Grid.Column="5" Text="THAO TÁC" FontSize="11.5" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Rows -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <ItemsControl ItemsSource="{Binding Students}" IsVisible="{Binding !IsEmpty}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StudentItemViewModel">
+                                        <Border Background="#141418"
+                                                BorderBrush="#22222A"
+                                                BorderThickness="0,0,0,1"
+                                                Padding="20,12">
+                                            <Grid ColumnDefinitions="2.2*,1.2*,1.15*,1.15*,1.25*,210">
+                                                <!-- Name + Initials -->
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                                    <Border Width="34" Height="34" CornerRadius="17" Background="#2A1215">
+                                                        <TextBlock Text="{Binding Initials}" FontSize="12" FontWeight="Bold" Foreground="#FCA5A5"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding FullName}" FontSize="13.5" FontWeight="SemiBold"
+                                                               Foreground="#F8FAFC" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+
+                                                <TextBlock Grid.Column="1" Text="{Binding PhoneDisplay}" FontSize="13"
+                                                           Foreground="#CBD5E1" VerticalAlignment="Center" />
+
+                                                <TextBlock Grid.Column="2" Text="{Binding LastRegisterDateText}" FontSize="13"
+                                                           Foreground="#94A3B8" VerticalAlignment="Center" />
+
+                                                <TextBlock Grid.Column="3" Text="{Binding ExpiredDayText}" FontSize="13" FontWeight="Medium"
+                                                           Foreground="#F8FAFC" VerticalAlignment="Center" />
+
+                                                <Border Grid.Column="4" CornerRadius="12" Padding="10,4"
+                                                        HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                        Background="{Binding StatusBackground}">
+                                                    <TextBlock Text="{Binding StatusText}" FontSize="11.5" FontWeight="SemiBold"
+                                                               Foreground="{Binding StatusForeground}" />
+                                                </Border>
+
+                                                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                    <Button Classes="table-action-primary" Content="Gia hạn"
+                                                            Command="{Binding $parent[UserControl].((vm:StudentsViewModel)DataContext).RenewStudentCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Classes="table-action" Content="Sửa"
+                                                            Command="{Binding $parent[UserControl].((vm:StudentsViewModel)DataContext).OpenEditFormCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Classes="table-action-danger" Content="Xóa"
+                                                            Command="{Binding $parent[UserControl].((vm:StudentsViewModel)DataContext).RequestDeleteCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Empty state -->
+                            <StackPanel IsVisible="{Binding IsEmpty}" Margin="24,60" Spacing="8" HorizontalAlignment="Center">
+                                <Border Width="52" Height="52" CornerRadius="26" Background="#2A1215" HorizontalAlignment="Center">
+                                    <!-- [ICON PLACEHOLDER] Icon tìm kiếm trống - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_search.png" Width="22" Height="22" /> -->
+                                    <Path Data="M15.5,14 H14.71 L14.43,13.73 C15.41,12.59 16,11.11 16,9.5 C16,5.91 13.09,3 9.5,3 C5.91,3 3,5.91 3,9.5 C3,13.09 5.91,16 9.5,16 C11.11,16 12.59,15.41 13.73,14.43 L14,14.71 V15.5 L19,20.49 L20.49,19 L15.5,14 Z M9.5,14 C7.01,14 5,11.99 5,9.5 C5,7.01 7.01,5 9.5,5 C11.99,5 14,7.01 14,9.5 C14,11.99 11.99,14 9.5,14 Z"
+                                          Fill="#EF4444" Width="22" Height="22" Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="Không tìm thấy học viên nào" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="#F8FAFC" HorizontalAlignment="Center" />
+                                <TextBlock Text="Thử đổi từ khóa tìm kiếm, bộ lọc trạng thái hoặc thêm học viên mới."
+                                           FontSize="13" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Add / Edit Modal Overlay -->
+        <Border IsVisible="{Binding IsFormOpen}"
+                Background="#B3000000"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch">
+            <Border Classes="card"
+                    Width="490"
+                    Padding="28"
+                    BorderBrush="#3F1D21"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="18">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding FormTitle}" FontSize="20" FontWeight="Bold" Foreground="#F8FAFC" />
+                        <Button Grid.Column="1" Classes="ghost" Content="✕" Padding="10,4" Command="{Binding CloseFormCommand}" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="1.3*,1*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Họ và tên đệm" Classes="label" />
+                            <TextBox Classes="input" Text="{Binding FormLastName}" PlaceholderText="Ví dụ: Nguyễn Văn" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Tên *" Classes="label" />
+                            <TextBox Classes="input" Text="{Binding FormFirstName}" PlaceholderText="Ví dụ: An" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Số điện thoại (10 chữ số, không bắt buộc)" Classes="label" />
+                        <TextBox Classes="input" Text="{Binding FormPhoneNumber}" PlaceholderText="Ví dụ: 0901234567" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Ngày đăng ký / gia hạn *" Classes="label" />
+                            <DatePicker Classes="input"
+                                        HorizontalAlignment="Stretch"
+                                        SelectedDate="{Binding FormLastRegisterDate}" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Ngày hết hạn *" Classes="label" />
+                            <DatePicker Classes="input"
+                                        HorizontalAlignment="Stretch"
+                                        SelectedDate="{Binding FormExpiredDay}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border IsVisible="{Binding HasFormError}"
+                            Background="#301014"
+                            BorderBrush="#991B1B"
+                            BorderThickness="1"
+                            CornerRadius="9"
+                            Padding="12,9">
+                        <TextBlock Text="{Binding FormError}" Foreground="#FCA5A5" FontSize="13" TextWrapping="Wrap" />
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,4,0,0">
+                        <Button Classes="ghost" Content="Hủy" Width="100" Command="{Binding CloseFormCommand}" />
+                        <Button Classes="primary" Content="Lưu thông tin" Width="150" Command="{Binding SaveFormCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- Delete Confirmation Modal Overlay -->
+        <Border IsVisible="{Binding IsDeleteDialogOpen}"
+                Background="#B3000000"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch">
+            <Border Classes="card"
+                    Width="410"
+                    Padding="28"
+                    BorderBrush="#7F1D1D"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="16">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Width="42" Height="42" CornerRadius="21" Background="#301014">
+                            <!-- [ICON PLACEHOLDER] Icon xác nhận xóa - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_delete.png" Width="20" Height="20" /> -->
+                            <Path Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 18,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z"
+                                  Fill="#F87171" Width="20" Height="20" Stretch="Uniform"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Xác nhận xóa học viên" FontSize="17" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Hành động này sẽ cập nhật file Excel" FontSize="12.5" Foreground="#94A3B8" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock FontSize="13.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="21">
+                        <Run Text="Bạn có chắc chắn muốn xóa học viên " />
+                        <Run Text="{Binding StudentToDelete.FullName}" FontWeight="Bold" Foreground="#F8FAFC" />
+                        <Run Text=" khỏi danh sách không?" />
+                    </TextBlock>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,6,0,0">
+                        <Button Classes="ghost" Content="Hủy" Width="96" Command="{Binding CancelDeleteCommand}" />
+                        <Button Classes="danger" Content="Xóa học viên" Width="136" Command="{Binding ConfirmDeleteCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>

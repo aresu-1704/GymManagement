@@ -14,8 +14,10 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly Func<bool> _isAdmin;
     private readonly Action _onDataChanged;
     private readonly Action<string, bool> _notify;
+    private readonly AuthApiService? _apiService;
 
     private List<Student> _pendingImportStudents = new();
+    private bool _suppressStartupToggle;
 
     [ObservableProperty]
     public partial string DatabaseFolder { get; set; } = string.Empty;
@@ -44,16 +46,41 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     public partial int PendingImportCount { get; set; }
 
+    // Khởi động cùng Windows
+    [ObservableProperty]
+    public partial bool StartWithWindows { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsStartupSupported { get; set; }
+
+    [ObservableProperty]
+    public partial string StartupStatusText { get; set; } = string.Empty;
+
+    // Thông tin API xác minh học viên
+    [ObservableProperty]
+    public partial bool IsApiRunning { get; set; }
+
+    [ObservableProperty]
+    public partial string ApiStatusText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ApiVerifyUrl { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ApiRequestExample { get; set; } = string.Empty;
+
     public SettingsViewModel(
         StudentService studentService,
         Func<bool> isAdmin,
         Action onDataChanged,
-        Action<string, bool> notify)
+        Action<string, bool> notify,
+        AuthApiService? apiService = null)
     {
         _studentService = studentService;
         _isAdmin = isAdmin;
         _onDataChanged = onDataChanged;
         _notify = notify;
+        _apiService = apiService;
         Refresh();
     }
 
@@ -65,6 +92,106 @@ public partial class SettingsViewModel : ViewModelBase
         DefaultDatabaseFolder = DatabaseStorageSettings.DefaultFolder;
         StudentCount = _studentService.GetAll().Count;
         CancelImport();
+        RefreshStartupState();
+        RefreshApiState();
+    }
+
+    public void RefreshApiState()
+    {
+        if (_apiService is { IsRunning: true })
+        {
+            IsApiRunning = true;
+            ApiStatusText = $"Đang chạy tại cổng {_apiService.Port}";
+            ApiVerifyUrl = _apiService.VerifyUrl;
+        }
+        else
+        {
+            IsApiRunning = false;
+            string error = _apiService?.LastError ?? string.Empty;
+            ApiStatusText = string.IsNullOrWhiteSpace(error)
+                ? "Chưa khởi động"
+                : $"Không chạy: {error}";
+            ApiVerifyUrl = AuthApiService.BuildVerifyUrl(AuthApiService.DefaultPort);
+        }
+
+        ApiRequestExample = "{\n  \"name\": \"Nguyễn Văn An\",\n  \"phone_number\": \"0901234567\"\n}";
+    }
+
+    public void RefreshStartupState()
+    {
+        IsStartupSupported = StartupService.IsSupported;
+
+        _suppressStartupToggle = true;
+        try
+        {
+            StartWithWindows = StartupService.IsEnabled;
+        }
+        finally
+        {
+            _suppressStartupToggle = false;
+        }
+
+        UpdateStartupStatusText();
+    }
+
+    private void UpdateStartupStatusText()
+    {
+        if (!IsStartupSupported)
+        {
+            StartupStatusText = "Tính năng khởi động cùng Windows chỉ hỗ trợ trên hệ điều hành Windows.";
+            return;
+        }
+
+        StartupStatusText = StartWithWindows
+            ? "Đang bật: ứng dụng sẽ tự khởi động cùng Windows."
+            : "Đang tắt: ứng dụng không tự khởi động cùng Windows.";
+    }
+
+    partial void OnStartWithWindowsChanged(bool value)
+    {
+        if (_suppressStartupToggle)
+            return;
+
+        if (!_isAdmin())
+        {
+            RevertStartupToggle();
+            _notify("Chỉ tài khoản admin mới có quyền đổi cấu hình khởi động cùng Windows.", true);
+            return;
+        }
+
+        try
+        {
+            StartupService.SetEnabled(value);
+            UpdateStartupStatusText();
+            _notify(value
+                ? "Đã bật khởi động ứng dụng cùng Windows."
+                : "Đã tắt khởi động ứng dụng cùng Windows.", false);
+        }
+        catch (Exception ex)
+        {
+            RevertStartupToggle();
+            _notify($"Không thể cập nhật khởi động cùng Windows: {ex.Message}", true);
+        }
+    }
+
+    private void RevertStartupToggle()
+    {
+        _suppressStartupToggle = true;
+        try
+        {
+            StartWithWindows = StartupService.IsEnabled;
+        }
+        finally
+        {
+            _suppressStartupToggle = false;
+        }
+
+        UpdateStartupStatusText();
+    }
+
+    public void NotifyApiUrlCopied()
+    {
+        _notify("Đã sao chép địa chỉ API vào bộ nhớ tạm.", false);
     }
 
     [RelayCommand]

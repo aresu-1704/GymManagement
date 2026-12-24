@@ -114,7 +114,7 @@ public partial class MainViewModel : ViewModelBase
 
     public string VersionText => $"Phiên bản {UpdateService.CurrentVersionText}";
 
-    public MainViewModel()
+    public MainViewModel(AuthApiService? authApiService = null)
     {
         SqliteDatabaseService database;
         try
@@ -166,7 +166,8 @@ public partial class MainViewModel : ViewModelBase
             _studentService,
             isAdmin: () => IsAdmin,
             onDataChanged: RefreshAllPages,
-            notify: ShowNotification);
+            notify: ShowNotification,
+            apiService: authApiService);
 
         CurrentPage = DashboardVM;
     }
@@ -302,7 +303,7 @@ public partial class MainViewModel : ViewModelBase
                 break;
             case "settings":
                 PageTitle = "Cấu hình & Dữ liệu";
-                PageSubtitle = "Quản lý nơi lưu CSDL SQLite, nhập và xuất dữ liệu Excel";
+                PageSubtitle = "CSDL SQLite, Excel, khởi động cùng Windows và API xác minh";
                 SettingsVM.Refresh();
                 CurrentPage = SettingsVM;
                 break;

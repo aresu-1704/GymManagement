@@ -120,6 +120,89 @@
                         </TextBlock>
                     </StackPanel>
                 </Border>
+                <!-- SECTION 3: KHỞI ĐỘNG CÙNG WINDOWS -->
+                <Border Classes="card" Padding="24">
+                    <StackPanel Spacing="18">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="3. Khởi động cùng Windows" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Tự động mở ứng dụng (kèm API xác minh) mỗi khi đăng nhập Windows. Ứng dụng và API vẫn tiếp tục chạy ngầm khi đóng cửa sổ hoặc nhấn Alt+F4; dùng biểu tượng ở khay hệ thống để mở lại hoặc thoát hẳn."
+                                       Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Border Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
+                                CornerRadius="10" Padding="16,14">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                <ToggleSwitch Grid.Column="0"
+                                              IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                                              IsEnabled="{Binding IsStartupSupported}"
+                                              OnContent="Đang bật"
+                                              OffContent="Đang tắt"
+                                              VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding StartupStatusText}"
+                                               FontSize="13"
+                                               Foreground="#E2E8F0"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="Trên Windows, cấu hình được ghi vào HKCU\Software\Microsoft\Windows\CurrentVersion\Run (không cần quyền admin)."
+                                               Classes="muted"
+                                               FontSize="11.5"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- SECTION 4: API XÁC MINH HỌC VIÊN -->
+                <Border Classes="card" Padding="24">
+                    <StackPanel Spacing="18">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="4. API xác minh học viên" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="API cục bộ chỉ lắng nghe trên 127.0.0.1 (cùng máy) và tự động cập nhật theo dữ liệu SQLite mới nhất. Chỉ tài khoản admin xem được thông tin này."
+                                       Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Border Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
+                                CornerRadius="10" Padding="16,12">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Trạng thái API" Classes="label" />
+                                <TextBlock Text="{Binding ApiStatusText}" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC" />
+                                <TextBlock Text="Mặc định dùng cổng 5088; nếu bị chiếm, API tự chọn cổng trống tiếp theo trong khoảng 5089–5098 (xem địa chỉ chính xác bên dưới)."
+                                           Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Địa chỉ gọi API (POST)" Classes="label" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <TextBox Grid.Column="0"
+                                         Classes="input"
+                                         IsReadOnly="True"
+                                         Text="{Binding ApiVerifyUrl, Mode=OneWay}"
+                                         FontSize="13" />
+                                <Button Grid.Column="1"
+                                        Classes="secondary"
+                                        Content="Sao chép"
+                                        Height="42"
+                                        Click="OnCopyApiUrlClick" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Body JSON (Content-Type: application/json)" Classes="label" />
+                            <TextBox Classes="input"
+                                     IsReadOnly="True"
+                                     AcceptsReturn="True"
+                                     TextWrapping="NoWrap"
+                                     FontFamily="Menlo,Consolas,monospace"
+                                     FontSize="12.5"
+                                     Height="98"
+                                     Text="{Binding ApiRequestExample, Mode=OneWay}" />
+                            <TextBlock Text="Kết quả trả về: JSON boolean true nếu tìm thấy học viên theo phone_number và còn hạn; false nếu học viên đã hết hạn hoặc không tồn tại. Thiếu phone_number hoặc JSON sai trả mã 400."
+                                       Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
 

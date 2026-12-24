@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Tính năng mới
+- Thêm API cục bộ chạy khi mở ứng dụng: `POST http://127.0.0.1:5088/api/verify` nhận JSON `{ "name": "...", "phone_number": "..." }`, trả về `true` nếu học viên theo số điện thoại tồn tại và còn hạn, ngược lại `false`. Nếu cổng 5088 bị chiếm sẽ tự thử cổng 5089–5098.
+- Ứng dụng và API tiếp tục chạy ngầm khi đóng cửa sổ hoặc Alt+F4: cửa sổ ẩn xuống khay hệ thống (system tray), có menu **Mở ứng dụng** / **Thoát ứng dụng**.
+- Thêm tùy chọn **Khởi động cùng Windows** trong mục Cấu hình & Dữ liệu (ghi vào Registry `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+- Bổ sung mục hiển thị trạng thái, địa chỉ và ví dụ gọi API xác minh trong trang Cấu hình & Dữ liệu.
+
 ## [1.3.0] - 2026-12-24
 
 ### Thay đổi

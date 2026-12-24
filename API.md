@@ -1,0 +1,116 @@
+# API xác minh học viên (GymManagement Auth API)
+
+API cục bộ được khởi động tự động khi mở ứng dụng **Toàn Gym Sport HD 1.3.0**. Ứng dụng khác trên **cùng một máy** có thể gọi API để kiểm tra học viên còn hạn tập hay không.
+
+## Thông tin chung
+
+| Mục | Giá trị |
+| --- | --- |
+| Giao thức | HTTP |
+| Địa chỉ mặc định | `http://127.0.0.1:5088` |
+| Cổng | Mặc định `5088`; nếu bị chiếm sẽ tự thử `5089`–`5098` |
+| Phạm vi truy cập | Chỉ loopback (`127.0.0.1`) — cùng máy |
+| Định dạng dữ liệu | JSON (UTF-8) |
+| Xác thực | Không yêu cầu |
+| CORS | Cho phép mọi origin/phương thức/header |
+
+Địa chỉ chính xác đang dùng được hiển thị trong ứng dụng: **Cấu hình & Dữ liệu → 4. API xác minh học viên** (chỉ tài khoản `admin`).
+
+## 1. Xác minh học viên
+
+```http
+POST http://127.0.0.1:5088/api/verify
+Content-Type: application/json
+```
+
+### Request body
+
+```json
+{
+  "name": "Nguyễn Văn An",
+  "phone_number": "0901234567"
+}
+```
+
+| Trường | Kiểu | Bắt buộc | Mô tả |
+| --- | --- | --- | --- |
+| `name` | string | Có trong hợp đồng | Tên học viên; API nhận và không dùng để tra cứu |
+| `phone_number` | string | Có | Số điện thoại dùng để tra cứu học viên trong SQLite |
+
+- Hỗ trợ thêm alias `phoneNumber` cho `phone_number`.
+- `phone_number` được so khớp chính xác sau khi bỏ khoảng trắng đầu/cuối.
+
+### Response thành công
+
+`HTTP 200 OK`, `Content-Type: application/json; charset=utf-8`
+
+- `true`: tìm thấy học viên theo `phone_number` **và còn hạn** (ngày hết hạn lớn hơn hoặc bằng hôm nay).
+- `false`: học viên **đã hết hạn** hoặc **không tồn tại**.
+
+```json
+true
+```
+
+```json
+false
+```
+
+### Response lỗi
+
+| Mã | Trường hợp | Ví dụ body |
+| --- | --- | --- |
+| `400 Bad Request` | Thiếu hoặc để trống `phone_number` | `{"error":"Thiếu trường phone_number.","fields":["name","phone_number"]}` |
+| `400 Bad Request` | JSON không hợp lệ / không phải object | `{"error":"JSON không hợp lệ."}` |
+| `405 Method Not Allowed` | Gọi sai phương thức (ví dụ `GET /api/verify`) | — |
+| `500 Internal Server Error` | Không đọc được CSDL SQLite | `{"error":"Không thể xác minh dữ liệu học viên.","detail":"..."}` |
+
+### Ví dụ
+
+**curl**
+
+```bash
+curl -X POST http://127.0.0.1:5088/api/verify \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Nguyễn Văn An","phone_number":"0901234567"}'
+```
+
+**JavaScript (fetch)**
+
+```js
+const res = await fetch("http://127.0.0.1:5088/api/verify", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ name: "Nguyễn Văn An", phone_number: "0901234567" }),
+});
+const valid = await res.json(); // true | false
+```
+
+**Python**
+
+```python
+import requests
+
+res = requests.post(
+    "http://127.0.0.1:5088/api/verify",
+    json={"name": "Nguyễn Văn An", "phone_number": "0901234567"},
+    timeout=3,
+)
+valid = res.json()  # True | False
+```
+
+## 2. Kiểm tra tình trạng API
+
+```http
+GET http://127.0.0.1:5088/api/health
+```
+
+```json
+{"status":"ok","service":"GymManagement Auth API","port":5088}
+```
+
+## Ghi chú vận hành
+
+- API đọc dữ liệu SQLite mới nhất tại mỗi lần gọi nên phản ánh ngay thay đổi thêm/sửa/xóa/gia hạn hoặc đổi thư mục lưu CSDL.
+- Khi đóng cửa sổ bằng nút X hoặc `Alt+F4`, ứng dụng chỉ ẩn xuống khay hệ thống; **ứng dụng và API vẫn tiếp tục chạy ngầm**.
+- Nhấp biểu tượng ở khay hệ thống để **Mở ứng dụng** hoặc chọn **Thoát ứng dụng** để dừng hẳn API và thoát tiến trình.
+- Có thể bật **Khởi động cùng Windows** trong **Cấu hình & Dữ liệu → 3. Khởi động cùng Windows** (ghi vào `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).

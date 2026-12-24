@@ -14,14 +14,35 @@ public partial class MainWindow : Window
 {
     private bool _updatingSecondaryDigits;
     private MainViewModel? _attachedViewModel;
+    private bool _allowClose;
 
     public MainWindow()
     {
         InitializeComponent();
         Opened += OnWindowOpened;
         KeyDown += OnWindowKeyDown;
+        Closing += OnWindowClosing;
         DataContextChanged += OnWindowDataContextChanged;
         AttachViewModel(DataContext as MainViewModel);
+    }
+
+    /// <summary>
+    /// Cho phép cửa sổ đóng thật sự (chỉ dùng khi người dùng chọn thoát ứng dụng).
+    /// </summary>
+    public void AllowClose()
+    {
+        _allowClose = true;
+    }
+
+    /// <summary>
+    /// Hiện lại cửa sổ từ khay hệ thống.
+    /// </summary>
+    public void ShowFromBackground()
+    {
+        Show();
+        if (WindowState != WindowState.FullScreen)
+            WindowState = WindowState.FullScreen;
+        Activate();
     }
 
     private async void OnWindowOpened(object? sender, EventArgs e)
@@ -35,6 +56,17 @@ public partial class MainWindow : Window
 
         vm.StartUpdateCheckTimer();
         await vm.CheckForUpdatesAsync();
+    }
+
+    private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_allowClose)
+            return;
+
+        // Đóng cửa sổ bằng nút X / Alt+F4 chỉ ẩn xuống khay hệ thống;
+        // ứng dụng và API vẫn tiếp tục chạy ngầm.
+        e.Cancel = true;
+        Hide();
     }
 
     private void OnWindowDataContextChanged(object? sender, EventArgs e)

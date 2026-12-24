@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using GymManagement.ViewModels;
@@ -20,6 +21,27 @@ public partial class SettingsView : UserControl
         AppleUniformTypeIdentifiers = new[] { "org.openxmlformats.spreadsheetml.sheet" },
         MimeTypes = new[] { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }
     };
+
+    private async void OnCopyApiUrlClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel vm)
+            return;
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        var clipboard = topLevel?.Clipboard;
+        if (clipboard == null)
+            return;
+
+        try
+        {
+            await clipboard.SetTextAsync(vm.ApiVerifyUrl);
+            vm.NotifyApiUrlCopied();
+        }
+        catch
+        {
+            // Bỏ qua lỗi bộ nhớ tạm
+        }
+    }
 
     private async void OnChooseFolderClick(object? sender, RoutedEventArgs e)
     {

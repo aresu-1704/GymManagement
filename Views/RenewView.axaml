@@ -208,10 +208,13 @@
                                     <TextBlock Text="Chọn ngày hết hạn mới cụ thể" FontSize="13.5" FontWeight="SemiBold" Foreground="#F8FAFC" />
                                     <TextBlock Text="Phải từ ngày hôm nay trở về sau." FontSize="12" Foreground="#94A3B8" />
                                 </StackPanel>
-                                <DatePicker Classes="input"
-                                            HorizontalAlignment="Left"
-                                            MinWidth="290"
-                                            SelectedDate="{Binding SpecificDate}" />
+                                <CalendarDatePicker Classes="input"
+                                                    SelectedDateFormat="Custom"
+                                                    CustomDateFormatString="dd/MM/yyyy"
+                                                    PlaceholderText="dd/MM/yyyy (có thể nhập)"
+                                                    HorizontalAlignment="Left"
+                                                    MinWidth="290"
+                                                    SelectedDate="{Binding SpecificDate}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

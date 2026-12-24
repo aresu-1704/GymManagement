@@ -51,6 +51,26 @@ public partial class StudentsViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsEditMode { get; set; }
 
+    public bool IsAddMode => !IsEditMode;
+
+    // Gói tập chọn nhanh khi thêm học viên (1, 3, 6, 12 tháng)
+    [ObservableProperty]
+    public partial int SelectedPackageMonths { get; set; } = 1;
+
+    [ObservableProperty]
+    public partial bool IsPackage1 { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool IsPackage3 { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsPackage6 { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsPackage12 { get; set; }
+
+    public string FormExpiredDayText => FormExpiredDay?.ToString("dd/MM/yyyy") ?? "—";
+
     [ObservableProperty]
     public partial string FormTitle { get; set; } = "Thêm học viên mới";
 
@@ -98,6 +118,53 @@ public partial class StudentsViewModel : ViewModelBase
     }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    partial void OnIsEditModeChanged(bool value) => OnPropertyChanged(nameof(IsAddMode));
+
+    partial void OnFormExpiredDayChanged(DateTimeOffset? value) => OnPropertyChanged(nameof(FormExpiredDayText));
+
+    partial void OnFormLastRegisterDateChanged(DateTimeOffset? value)
+    {
+        // Ở chế độ thêm mới, ngày kết thúc luôn tự tính từ ngày bắt đầu + gói tập.
+        if (!IsEditMode)
+            RecalculateExpiredFromPackage();
+    }
+
+    partial void OnSelectedPackageMonthsChanged(int value)
+    {
+        UpdatePackageHighlights();
+        if (!IsEditMode)
+            RecalculateExpiredFromPackage();
+    }
+
+    private void UpdatePackageHighlights()
+    {
+        IsPackage1 = SelectedPackageMonths == 1;
+        IsPackage3 = SelectedPackageMonths == 3;
+        IsPackage6 = SelectedPackageMonths == 6;
+        IsPackage12 = SelectedPackageMonths == 12;
+    }
+
+    private void RecalculateExpiredFromPackage()
+    {
+        if (FormLastRegisterDate == null)
+        {
+            FormExpiredDay = null;
+            return;
+        }
+
+        var startDate = FormLastRegisterDate.Value.Date;
+        FormExpiredDay = new DateTimeOffset(startDate.AddMonths(SelectedPackageMonths));
+    }
+
+    [RelayCommand]
+    private void SelectPackage(string monthsText)
+    {
+        if (!int.TryParse(monthsText, out var months) || months <= 0)
+            return;
+
+        SelectedPackageMonths = months;
+    }
 
     partial void OnSelectedFilterChanged(string value)
     {
@@ -158,8 +225,10 @@ public partial class StudentsViewModel : ViewModelBase
         FormLastName = string.Empty;
         FormFirstName = string.Empty;
         FormPhoneNumber = string.Empty;
+        SelectedPackageMonths = 1;
+        UpdatePackageHighlights();
         FormLastRegisterDate = new DateTimeOffset(DateTime.Today);
-        FormExpiredDay = new DateTimeOffset(DateTime.Today.AddMonths(1));
+        RecalculateExpiredFromPackage();
         ClearFormError();
         IsFormOpen = true;
     }
@@ -175,8 +244,8 @@ public partial class StudentsViewModel : ViewModelBase
         FormLastName = item.LastName;
         FormFirstName = item.FirstName;
         FormPhoneNumber = item.PhoneNumber;
-        FormExpiredDay = new DateTimeOffset(item.ExpiredDay.Date);
         FormLastRegisterDate = new DateTimeOffset(item.LastRegisterDate.Date);
+        FormExpiredDay = new DateTimeOffset(item.ExpiredDay.Date);
         ClearFormError();
         IsFormOpen = true;
     }

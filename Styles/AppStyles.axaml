@@ -106,6 +106,17 @@
         <Setter Property="FontSize" Value="13.5" />
     </Style>
 
+    <Style Selector="CalendarDatePicker.input">
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="BorderBrush" Value="#33333F" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Background" Value="#101014" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
     <!-- Primary Button -->
     <Style Selector="Button.primary">
         <Setter Property="Background" Value="{StaticResource BrandPrimaryBrush}" />

@@ -193,16 +193,92 @@
 
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="6">
-                            <TextBlock Text="Ngày đăng ký / gia hạn *" Classes="label" />
-                            <DatePicker Classes="input"
-                                        HorizontalAlignment="Stretch"
-                                        SelectedDate="{Binding FormLastRegisterDate}" />
+                            <TextBlock Text="Ngày bắt đầu *" Classes="label" />
+                            <CalendarDatePicker Classes="input"
+                                                HorizontalAlignment="Stretch"
+                                                SelectedDateFormat="Custom"
+                                                CustomDateFormatString="dd/MM/yyyy"
+                                                PlaceholderText="dd/MM/yyyy (có thể nhập)"
+                                                SelectedDate="{Binding FormLastRegisterDate}" />
+                            <TextBlock Text="Có thể nhập trực tiếp theo dạng dd/MM/yyyy hoặc bấm để chọn trên lịch."
+                                       Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
                         </StackPanel>
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="Ngày hết hạn *" Classes="label" />
-                            <DatePicker Classes="input"
-                                        HorizontalAlignment="Stretch"
-                                        SelectedDate="{Binding FormExpiredDay}" />
+
+                        <!-- Chọn nhanh gói tập (chỉ khi thêm mới) -->
+                        <StackPanel Spacing="8" IsVisible="{Binding IsAddMode}">
+                            <TextBlock Text="Gói tập (tự động tính ngày kết thúc)" Classes="label" />
+                            <UniformGrid Columns="4" Rows="1">
+                                <Button Classes="renew-option"
+                                        Classes.selected="{Binding IsPackage1}"
+                                        Margin="0,0,8,0"
+                                        Padding="8,10"
+                                        Command="{Binding SelectPackageCommand}"
+                                        CommandParameter="1">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <TextBlock Text="1 tháng" FontSize="14.5" FontWeight="Bold" HorizontalAlignment="Center" />
+                                        <TextBlock Text="Khởi đầu" FontSize="10.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Classes="renew-option"
+                                        Classes.selected="{Binding IsPackage3}"
+                                        Margin="0,0,8,0"
+                                        Padding="8,10"
+                                        Command="{Binding SelectPackageCommand}"
+                                        CommandParameter="3">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <TextBlock Text="3 tháng" FontSize="14.5" FontWeight="Bold" HorizontalAlignment="Center" />
+                                        <TextBlock Text="Phổ biến" FontSize="10.5" Foreground="#F87171" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Classes="renew-option"
+                                        Classes.selected="{Binding IsPackage6}"
+                                        Margin="0,0,8,0"
+                                        Padding="8,10"
+                                        Command="{Binding SelectPackageCommand}"
+                                        CommandParameter="6">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <TextBlock Text="6 tháng" FontSize="14.5" FontWeight="Bold" HorizontalAlignment="Center" />
+                                        <TextBlock Text="Nửa năm" FontSize="10.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Classes="renew-option"
+                                        Classes.selected="{Binding IsPackage12}"
+                                        Padding="8,10"
+                                        Command="{Binding SelectPackageCommand}"
+                                        CommandParameter="12">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <TextBlock Text="12 tháng" FontSize="14.5" FontWeight="Bold" HorizontalAlignment="Center" />
+                                        <TextBlock Text="1 năm" FontSize="10.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </UniformGrid>
+
+                            <Border Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
+                                    CornerRadius="10" Padding="14,10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Ngày kết thúc" FontSize="13" Foreground="#94A3B8" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding FormExpiredDayText}"
+                                               FontSize="15"
+                                               FontWeight="Bold"
+                                               Foreground="#FCA5A5"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Chỉ nhập ngày kết thúc thủ công khi sửa học viên -->
+                        <StackPanel Spacing="6" IsVisible="{Binding IsEditMode}">
+                            <TextBlock Text="Ngày kết thúc *" Classes="label" />
+                            <CalendarDatePicker Classes="input"
+                                                HorizontalAlignment="Stretch"
+                                                SelectedDateFormat="Custom"
+                                                CustomDateFormatString="dd/MM/yyyy"
+                                                PlaceholderText="dd/MM/yyyy (có thể nhập)"
+                                                SelectedDate="{Binding FormExpiredDay}" />
                         </StackPanel>
                     </StackPanel>
 

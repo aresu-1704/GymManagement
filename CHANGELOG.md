@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0] - 2026-12-24
+
+### Tính năng mới
+- Giao diện thêm học viên chỉ cần nhập **ngày bắt đầu**; ngày kết thúc được tự động tính theo gói tập.
+- Bổ sung nút chọn nhanh gói **1 tháng, 3 tháng, 6 tháng, 12 tháng**; ngày kết thúc tự cộng thêm số tháng tương ứng.
+- Hiển thị rõ ngày kết thúc dự kiến ngay khi chọn ngày bắt đầu/gói tập.
+- Đổi các ô chọn ngày sang loại có thể **nhập trực tiếp** theo định dạng `dd/MM/yyyy` hoặc chọn từ lịch (áp dụng cả phần gia hạn).
+
 ## [1.1.1] - 2026-12-24
 
 ### Sửa lỗi

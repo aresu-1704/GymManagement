@@ -1,4 +1,3 @@
-<!-- [ICON PLACEHOLDER] Icon cửa sổ ứng dụng: thay đường dẫn thuộc tính Icon="/Assets/avalonia-logo.ico" -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GymManagement.ViewModels"
@@ -8,8 +7,8 @@
         mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="780"
         x:Class="GymManagement.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="Toàn Gym Sport HD - Quản lý phòng gym"
+        Icon="/Assets/Images/logo.ico"
+        Title="Toàn Gym Sport HD"
         Width="1280" Height="780"
         MinWidth="1024" MinHeight="640"
         WindowStartupLocation="CenterScreen"
@@ -52,7 +51,7 @@
                                 HorizontalAlignment="Center"
                                 ClipToBounds="True">
 
-                            <Image Source="avares://GymManagement/Assets/Images/logo.jpeg"
+                            <Image Source="avares://GymManagement/Assets/Images/logo.jpg"
                                    Stretch="UniformToFill"
                                    HorizontalAlignment="Stretch"
                                    VerticalAlignment="Stretch"
@@ -287,7 +286,7 @@
         </Border>
 
         <!-- Phiên bản ứng dụng: hiển thị ở góc dưới bên phải mọi giao diện -->
-        <TextBlock Text="Phiên bản 1.0.0"
+        <TextBlock Text="{Binding VersionText}"
                    HorizontalAlignment="Right"
                    VerticalAlignment="Bottom"
                    Margin="0,0,14,8"

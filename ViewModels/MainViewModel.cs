@@ -74,6 +74,8 @@ public partial class MainViewModel : ViewModelBase
 
     public string UpdateUrl { get; private set; } = UpdateService.ReleasesUrl;
 
+    public string VersionText => $"Phiên bản {UpdateService.CurrentVersionText}";
+
     public MainViewModel()
     {
         _studentService = new StudentService(new ExcelService());

@@ -15,7 +15,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - rid: win-x64
           - rid: osx-arm64
           - rid: osx-x64
           - rid: linux-x64
@@ -36,28 +35,66 @@ jobs:
             --self-contained true \
             -p:PublishSingleFile=true \
             -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:DebugType=None \
+            -p:DebugSymbols=false \
             -o publish/${{ matrix.rid }}
 
       - name: Archive ${{ matrix.rid }}
         run: |
+          rm -f publish/${{ matrix.rid }}/*.pdb
           cd publish/${{ matrix.rid }}
-          if [ "${{ matrix.rid }}" = "win-x64" ]; then
-            zip -r ../../GymManagement-${{ github.ref_name }}-${{ matrix.rid }}.zip .
-          else
-            chmod +x GymManagement
-            tar -czf ../../GymManagement-${{ github.ref_name }}-${{ matrix.rid }}.tar.gz .
-          fi
+          chmod +x GymManagement
+          tar -czf ../../GymManagement-${{ github.ref_name }}-${{ matrix.rid }}.tar.gz .
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: GymManagement-${{ matrix.rid }}
-          path: |
-            GymManagement-*.zip
-            GymManagement-*.tar.gz
+          path: GymManagement-*.tar.gz
+
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Publish win-x64
+        shell: pwsh
+        run: |
+          dotnet publish GymManagement.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -o publish\win-x64
+          Remove-Item publish\win-x64\*.pdb -ErrorAction SilentlyContinue
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "installer\ToanGymSportHD.iss" "/DMyAppVersion=$version"
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: GymManagement-windows-installer
+          path: dist/*.exe
 
   release:
-    needs: build
+    needs: [build, windows-installer]
     runs-on: ubuntu-latest
     steps:
       - name: Download artifacts

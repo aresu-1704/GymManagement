@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0] - 2026-12-24
+
+### Thay đổi
+- Đổi biểu tượng ứng dụng và biểu tượng trên thanh tiêu đề sang logo phòng gym (`Assets/Images/logo.ico`).
+- Đổi tên ứng dụng thành **Toàn Gym Sport HD** (tiêu đề cửa sổ, tên sản phẩm, phím tắt và bộ cài).
+- Số phiên bản ở góc dưới bên phải giao diện được lấy tự động từ phiên bản ứng dụng.
+- Cập nhật ảnh logo trên màn hình đăng nhập và sidebar sang `Assets/Images/logo.jpg`.
+- Phát hành bộ cài Windows `ToanGymSportHD-Setup-1.1.0.exe`: cho phép chọn thư mục cài đặt, tạo shortcut **Toàn Gym Sport HD** ngoài màn hình chính và menu Start, có trình gỡ cài đặt.
+- Loại bỏ file `.pdb` khỏi các gói phát hành.
+
 ## [1.0.0] - 2026-12-24
 
 ### Tính năng

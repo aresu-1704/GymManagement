@@ -4,9 +4,14 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <ApplicationIcon>Assets\Images\logo.ico</ApplicationIcon>
+    <AssemblyTitle>Toàn Gym Sport HD</AssemblyTitle>
+    <Product>Toàn Gym Sport HD</Product>
+    <Company>Toàn Gym Sport HD</Company>
+    <Description>Quản lý phòng gym</Description>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>

@@ -49,7 +49,7 @@
                             HorizontalAlignment="Center"
                             ClipToBounds="True">
 
-                        <Image Source="avares://GymManagement/Assets/Images/logo.jpeg"
+                        <Image Source="avares://GymManagement/Assets/Images/logo.jpg"
                                Stretch="UniformToFill"
                                HorizontalAlignment="Stretch"
                                VerticalAlignment="Stretch"

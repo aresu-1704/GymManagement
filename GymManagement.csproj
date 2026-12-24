@@ -9,9 +9,9 @@
     <Product>Toàn Gym Sport HD</Product>
     <Company>Toàn Gym Sport HD</Company>
     <Description>Quản lý phòng gym</Description>
-    <Version>1.1.0</Version>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
-    <FileVersion>1.1.0.0</FileVersion>
+    <Version>1.1.1</Version>
+    <AssemblyVersion>1.1.1.0</AssemblyVersion>
+    <FileVersion>1.1.1.0</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>

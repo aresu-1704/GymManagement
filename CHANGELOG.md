@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.1] - 2026-12-24
+
+### Sửa lỗi
+- Khi mở ứng dụng, cửa sổ tự động chuyển sang chế độ toàn màn hình (full screen) như khi nhấn F11.
+- Hỗ trợ nhấn F11 để bật/tắt chế độ toàn màn hình.
+
 ## [1.1.0] - 2026-12-24
 
 ### Thay đổi

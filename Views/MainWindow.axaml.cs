@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using GymManagement.ViewModels;
@@ -13,15 +14,31 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Opened += OnWindowOpened;
+        KeyDown += OnWindowKeyDown;
     }
 
     private async void OnWindowOpened(object? sender, EventArgs e)
     {
+        // Tự động mở toàn màn hình khi khởi động ứng dụng (giống nhấn F11).
+        if (WindowState != WindowState.FullScreen)
+            WindowState = WindowState.FullScreen;
+
         if (DataContext is not MainViewModel vm)
             return;
 
         vm.StartUpdateCheckTimer();
         await vm.CheckForUpdatesAsync();
+    }
+
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F11)
+            return;
+
+        WindowState = WindowState == WindowState.FullScreen
+            ? WindowState.Normal
+            : WindowState.FullScreen;
+        e.Handled = true;
     }
 
     private async void OnOpenUpdateClick(object? sender, RoutedEventArgs e)

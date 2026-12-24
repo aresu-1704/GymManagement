@@ -71,6 +71,24 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial string UserInitials { get; set; } = "AD";
 
+    // Xác thực mật khẩu cấp 2 trước khi thêm / sửa / xóa / gia hạn học viên
+    private Action? _pendingProtectedAction;
+
+    [ObservableProperty]
+    public partial bool IsSecondaryPasswordOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string SecondaryPasswordTitle { get; set; } = "Xác thực thao tác";
+
+    [ObservableProperty]
+    public partial string SecondaryPasswordMessage { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string SecondaryPasswordError { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasSecondaryPasswordError { get; set; }
+
     // Inline notification banner
     [ObservableProperty]
     public partial bool HasNotification { get; set; }
@@ -131,12 +149,14 @@ public partial class MainViewModel : ViewModelBase
             _studentService,
             openRenew: id => OpenRenewForStudent(id),
             notify: ShowNotification,
-            onDataChanged: RefreshAllPages);
+            onDataChanged: RefreshAllPages,
+            requireSecondaryPassword: RequestSecondaryPassword);
 
         RenewVM = new RenewViewModel(
             _studentService,
             notify: ShowNotification,
-            onDataChanged: RefreshAllPages);
+            onDataChanged: RefreshAllPages,
+            requireSecondaryPassword: RequestSecondaryPassword);
 
         StatisticsVM = new StatisticsViewModel(
             _studentService,
@@ -349,11 +369,70 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void Logout()
     {
+        CancelSecondaryPassword();
         IsLoggedIn = false;
         IsAdmin = false;
         StudentsVM.CanManageStudents = false;
         LoginVM.Reset();
         DismissNotification();
+    }
+
+    /// <summary>
+    /// Yêu cầu nhập mật khẩu cấp 2 trước khi thực hiện một hành động nhạy cảm.
+    /// Hành động chỉ được chạy sau khi mật khẩu 4 chữ số được xác thực đúng.
+    /// </summary>
+    public void RequestSecondaryPassword(string actionDescription, Action action)
+    {
+        _pendingProtectedAction = action;
+        SecondaryPasswordTitle = "Xác thực mật khẩu cấp 2";
+        SecondaryPasswordMessage = $"Nhập mật khẩu cấp 2 để {actionDescription}.";
+        SecondaryPasswordError = string.Empty;
+        HasSecondaryPasswordError = false;
+        IsSecondaryPasswordOpen = true;
+    }
+
+    public bool VerifySecondaryPassword(string? code)
+    {
+        if (!IsSecondaryPasswordOpen || _pendingProtectedAction == null)
+            return false;
+
+        if (!AuthService.ValidateSecondaryPassword(code))
+        {
+            SetSecondaryPasswordError("Mật khẩu cấp 2 không đúng. Vui lòng nhập lại.");
+            return false;
+        }
+
+        IsSecondaryPasswordOpen = false;
+        SecondaryPasswordError = string.Empty;
+        HasSecondaryPasswordError = false;
+
+        var action = _pendingProtectedAction;
+        _pendingProtectedAction = null;
+        action?.Invoke();
+        return true;
+    }
+
+    public void SetSecondaryPasswordError(string message)
+    {
+        SecondaryPasswordError = message;
+        HasSecondaryPasswordError = true;
+    }
+
+    public void ClearSecondaryPasswordError()
+    {
+        if (!HasSecondaryPasswordError && string.IsNullOrEmpty(SecondaryPasswordError))
+            return;
+
+        SecondaryPasswordError = string.Empty;
+        HasSecondaryPasswordError = false;
+    }
+
+    public void CancelSecondaryPassword()
+    {
+        _pendingProtectedAction = null;
+        IsSecondaryPasswordOpen = false;
+        SecondaryPasswordError = string.Empty;
+        HasSecondaryPasswordError = false;
     }
 
     [RelayCommand]

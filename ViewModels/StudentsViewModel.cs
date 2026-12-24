@@ -14,6 +14,7 @@ public partial class StudentsViewModel : ViewModelBase
     private readonly Action<Guid> _openRenew;
     private readonly Action<string, bool> _notify;
     private readonly Action _onDataChanged;
+    private readonly Action<string, Action> _requireSecondaryPassword;
 
     private Guid? _editingStudentId;
 
@@ -112,12 +113,14 @@ public partial class StudentsViewModel : ViewModelBase
         StudentService studentService,
         Action<Guid> openRenew,
         Action<string, bool> notify,
-        Action onDataChanged)
+        Action onDataChanged,
+        Action<string, Action>? requireSecondaryPassword = null)
     {
         _studentService = studentService;
         _openRenew = openRenew;
         _notify = notify;
         _onDataChanged = onDataChanged;
+        _requireSecondaryPassword = requireSecondaryPassword ?? ((_, action) => action());
         Refresh();
     }
 
@@ -296,39 +299,59 @@ public partial class StudentsViewModel : ViewModelBase
             return;
         }
 
+        Student studentToSave;
+        bool isEdit = IsEditMode && _editingStudentId.HasValue;
+
         try
         {
             var expired = FormExpiredDay.Value.DateTime.Date;
             var registered = FormLastRegisterDate.Value.DateTime.Date;
 
-            if (IsEditMode && _editingStudentId.HasValue)
-            {
-                var updated = new Student(
-                    _editingStudentId.Value,
+            studentToSave = isEdit
+                ? new Student(
+                    _editingStudentId!.Value,
+                    FormLastName,
+                    FormFirstName,
+                    FormPhoneNumber,
+                    expired,
+                    registered)
+                : new Student(
                     FormLastName,
                     FormFirstName,
                     FormPhoneNumber,
                     expired,
                     registered);
+        }
+        catch (Exception ex)
+        {
+            ShowFormError(ex.Message);
+            return;
+        }
 
-                _studentService.UpdateStudent(updated);
+        string actionDescription = isEdit
+            ? "cập nhật thông tin học viên"
+            : "thêm học viên mới";
+
+        _requireSecondaryPassword(actionDescription, () => ExecuteSaveStudent(studentToSave, isEdit));
+    }
+
+    private void ExecuteSaveStudent(Student studentToSave, bool isEdit)
+    {
+        try
+        {
+            if (isEdit)
+            {
+                _studentService.UpdateStudent(studentToSave);
                 IsFormOpen = false;
                 _onDataChanged();
-                _notify($"Đã cập nhật thông tin học viên {updated.FullName}.", false);
+                _notify($"Đã cập nhật thông tin học viên {studentToSave.FullName}.", false);
             }
             else
             {
-                var created = new Student(
-                    FormLastName,
-                    FormFirstName,
-                    FormPhoneNumber,
-                    expired,
-                    registered);
-
-                _studentService.AddStudent(created);
+                _studentService.AddStudent(studentToSave);
                 IsFormOpen = false;
                 _onDataChanged();
-                _notify($"Đã thêm học viên {created.FullName} thành công.", false);
+                _notify($"Đã thêm học viên {studentToSave.FullName} thành công.", false);
             }
         }
         catch (Exception ex)
@@ -371,8 +394,14 @@ public partial class StudentsViewModel : ViewModelBase
 
         if (StudentToDelete == null) return;
 
-        var name = StudentToDelete.FullName;
-        var id = StudentToDelete.Id;
+        var target = StudentToDelete;
+        _requireSecondaryPassword("xóa học viên", () => ExecuteDeleteStudent(target));
+    }
+
+    private void ExecuteDeleteStudent(StudentItemViewModel target)
+    {
+        var name = target.FullName;
+        var id = target.Id;
 
         try
         {

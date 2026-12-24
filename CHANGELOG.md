@@ -8,6 +8,8 @@
 - Phân quyền: tài khoản **ToanGym** chỉ xem tổng quan, thống kê, thêm học viên và gia hạn; tài khoản **admin** có thêm quyền sửa/xóa học viên, cấu hình nơi lưu CSDL, nhập và xuất Excel.
 - Thêm mục thứ 5 **Cấu hình & Dữ liệu** dưới mục Thống kê (chỉ admin thấy): đổi thư mục lưu CSDL, đặt lại mặc định, nhập từ Excel (có xác nhận) và xuất ra Excel.
 - Bỏ nút chọn file Excel khỏi thanh tiêu đề; file Excel chỉ còn dùng để nhập/xuất dữ liệu.
+- Mặc định màn hình đăng nhập điền sẵn tài khoản **ToanGym** thay vì admin.
+- Thêm lớp bảo vệ mật khẩu cấp 2 gồm 4 chữ số (`4354`): khi thêm, sửa thông tin, xóa hoặc gia hạn học viên sẽ hiện panel nhập 4 ô số và chỉ thực hiện thao tác sau khi nhập đúng.
 
 ## [1.2.1] - 2026-12-24
 

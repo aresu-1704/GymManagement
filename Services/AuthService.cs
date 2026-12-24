@@ -14,6 +14,7 @@ public static class AuthService
     private const string AdminPassword = "010605";
     private const string StaffUsername = "ToanGym";
     private const string StaffPassword = "gymtoan1996";
+    private const string SecondaryPassword = "4354";
 
     public static UserRole? Authenticate(string? username, string? password)
     {
@@ -36,4 +37,11 @@ public static class AuthService
 
     public static bool ValidateAdmin(string? username, string? password)
         => Authenticate(username, password) == UserRole.Admin;
+
+    /// <summary>
+    /// Mật khẩu cấp 2 gồm 4 chữ số, dùng để xác thực trước khi thực hiện
+    /// các thao tác thêm / sửa / xóa / gia hạn học viên.
+    /// </summary>
+    public static bool ValidateSecondaryPassword(string? code)
+        => string.Equals(code, SecondaryPassword, StringComparison.Ordinal);
 }

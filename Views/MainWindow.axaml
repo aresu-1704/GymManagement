@@ -289,6 +289,66 @@
             </Grid>
         </Border>
 
+        <!-- Panel xác thực mật khẩu cấp 2 (4 chữ số) cho thao tác thêm / sửa / xóa / gia hạn -->
+        <Border IsVisible="{Binding IsSecondaryPasswordOpen}"
+                ZIndex="50"
+                Background="#D9050507"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch">
+            <Border Classes="card"
+                    Width="440"
+                    Padding="30"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    BorderBrush="#7F1D1D"
+                    BoxShadow="0 18 50 0 #B3000000">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="12" HorizontalAlignment="Center">
+                        <Border Width="52" Height="52" CornerRadius="26" Background="#3B151A" BorderBrush="#7F1D1D" BorderThickness="1" HorizontalAlignment="Center">
+                            <Path Data="M18,8 H14 V6 C14,4.9 13.1,4 12,4 C10.9,4 10,4.9 10,6 V8 H6 C4.9,8 4,8.9 4,10 V20 C4,21.1 4.9,22 6,22 H18 C19.1,22 20,21.1 20,20 V10 C20,8.9 19.1,8 18,8 Z M12,17 C10.9,17 10,16.1 10,15 C10,13.9 10.9,13 12,13 C13.1,13 14,13.9 14,15 C14,16.1 13.1,17 12,17 Z M16,8 H8 V6 C8,3.79 9.79,2 12,2 C14.21,2 16,3.79 16,6 V8 Z"
+                                  Fill="#F87171" Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="{Binding SecondaryPasswordTitle}"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   Foreground="#F8FAFC"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding SecondaryPasswordMessage}"
+                                   FontSize="13"
+                                   Foreground="#CBD5E1"
+                                   TextWrapping="Wrap"
+                                   TextAlignment="Center"
+                                   LineHeight="20" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                        <TextBox x:Name="SecondaryDigit1" Classes="input security-digit" PasswordChar="●"
+                                 TextChanged="OnSecondaryDigitTextChanged" KeyDown="OnSecondaryDigitKeyDown" GotFocus="OnSecondaryDigitGotFocus" />
+                        <TextBox x:Name="SecondaryDigit2" Classes="input security-digit" PasswordChar="●"
+                                 TextChanged="OnSecondaryDigitTextChanged" KeyDown="OnSecondaryDigitKeyDown" GotFocus="OnSecondaryDigitGotFocus" />
+                        <TextBox x:Name="SecondaryDigit3" Classes="input security-digit" PasswordChar="●"
+                                 TextChanged="OnSecondaryDigitTextChanged" KeyDown="OnSecondaryDigitKeyDown" GotFocus="OnSecondaryDigitGotFocus" />
+                        <TextBox x:Name="SecondaryDigit4" Classes="input security-digit" PasswordChar="●"
+                                 TextChanged="OnSecondaryDigitTextChanged" KeyDown="OnSecondaryDigitKeyDown" GotFocus="OnSecondaryDigitGotFocus" />
+                    </StackPanel>
+
+                    <Border IsVisible="{Binding HasSecondaryPasswordError}"
+                            Background="#301014"
+                            BorderBrush="#991B1B"
+                            BorderThickness="1"
+                            CornerRadius="9"
+                            Padding="12,9">
+                        <TextBlock Text="{Binding SecondaryPasswordError}" Foreground="#FCA5A5" FontSize="12.5" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                        <Button Classes="ghost" Content="Hủy" Width="96" Click="OnSecondaryCancelClick" />
+                        <Button Classes="primary" Content="Xác nhận" Width="136" Click="OnSecondaryConfirmClick" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+
         <!-- Phiên bản ứng dụng: hiển thị ở góc dưới bên phải mọi giao diện -->
         <TextBlock Text="{Binding VersionText}"
                    HorizontalAlignment="Right"

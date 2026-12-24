@@ -12,6 +12,7 @@ public partial class RenewViewModel : ViewModelBase
     private readonly StudentService _studentService;
     private readonly Action<string, bool> _notify;
     private readonly Action _onDataChanged;
+    private readonly Action<string, Action> _requireSecondaryPassword;
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = string.Empty;
@@ -76,11 +77,13 @@ public partial class RenewViewModel : ViewModelBase
     public RenewViewModel(
         StudentService studentService,
         Action<string, bool> notify,
-        Action onDataChanged)
+        Action onDataChanged,
+        Action<string, Action>? requireSecondaryPassword = null)
     {
         _studentService = studentService;
         _notify = notify;
         _onDataChanged = onDataChanged;
+        _requireSecondaryPassword = requireSecondaryPassword ?? ((_, action) => action());
         Refresh();
     }
 
@@ -223,34 +226,63 @@ public partial class RenewViewModel : ViewModelBase
     [RelayCommand]
     private void ConfirmRenew()
     {
+        ClearError();
+
         if (SelectedStudent == null)
         {
             ShowError("Vui lòng chọn học viên cần gia hạn.");
             return;
         }
 
-        try
-        {
-            var id = SelectedStudent.Id;
-            var name = SelectedStudent.FullName;
+        var id = SelectedStudent.Id;
+        var name = SelectedStudent.FullName;
+        bool isDateMode = SelectedMode == "date";
+        int months = 0;
+        DateTime targetDate = default;
 
-            Models.Student updated;
-            if (SelectedMode == "date")
+        if (isDateMode)
+        {
+            if (SpecificDate == null)
             {
-                if (SpecificDate == null)
+                ShowError("Vui lòng chọn ngày hết hạn cụ thể.");
+                return;
+            }
+
+            targetDate = SpecificDate.Value.DateTime.Date;
+            if (targetDate < DateTime.Today)
+            {
+                ShowError("Ngày hết hạn mới không được trước ngày hôm nay.");
+                return;
+            }
+        }
+        else
+        {
+            if (SelectedMode == "custom")
+            {
+                if (!int.TryParse(CustomMonthsText?.Trim(), out months) || months <= 0 || months > 120)
                 {
-                    ShowError("Vui lòng chọn ngày hết hạn cụ thể.");
+                    ShowError("Vui lòng nhập số tháng hợp lệ (từ 1 đến 120).");
                     return;
                 }
-                updated = _studentService.RenewStudentToDate(id, SpecificDate.Value.DateTime.Date);
             }
-            else
+            else if (!int.TryParse(SelectedMode, out months) || months <= 0)
             {
-                int months = SelectedMode == "custom"
-                    ? int.Parse(CustomMonthsText.Trim())
-                    : int.Parse(SelectedMode);
-                updated = _studentService.RenewStudent(id, months);
+                ShowError("Gói gia hạn không hợp lệ.");
+                return;
             }
+        }
+
+        _requireSecondaryPassword("gia hạn học viên", () =>
+            ExecuteRenew(id, name, isDateMode, months, targetDate));
+    }
+
+    private void ExecuteRenew(Guid id, string name, bool isDateMode, int months, DateTime targetDate)
+    {
+        try
+        {
+            Models.Student updated = isDateMode
+                ? _studentService.RenewStudentToDate(id, targetDate)
+                : _studentService.RenewStudent(id, months);
 
             _onDataChanged();
             SelectStudentById(updated.Id);

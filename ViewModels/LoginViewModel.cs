@@ -10,10 +10,10 @@ public partial class LoginViewModel : ViewModelBase
     private readonly Action<UserRole, string> _onLoginSuccess;
 
     [ObservableProperty]
-    public partial string Username { get; set; } = "admin";
+    public partial string Username { get; set; } = "ToanGym";
 
     [ObservableProperty]
-    public partial string Password { get; set; } = "010605";
+    public partial string Password { get; set; } = "gymtoan1996";
 
     [ObservableProperty]
     public partial string ErrorMessage { get; set; } = string.Empty;
@@ -75,8 +75,8 @@ public partial class LoginViewModel : ViewModelBase
 
     public void Reset()
     {
-        Username = "admin";
-        Password = "010605";
+        Username = "ToanGym";
+        Password = "gymtoan1996";
         ShowPassword = false;
         ClearError();
     }

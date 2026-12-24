@@ -14,7 +14,7 @@ public record DashboardStats(
 
 public class StudentService
 {
-    private readonly ExcelService? _excelService;
+    private ExcelService? _excelService;
     private readonly List<Student> _students = new();
 
     public string DataFilePath => _excelService?.FilePath ?? string.Empty;
@@ -37,6 +37,18 @@ public class StudentService
         {
             _students.AddRange(_excelService.GetAllStudents());
         }
+    }
+
+    // Chuyển sang file Excel khác; chỉ đổi dữ liệu khi file hợp lệ và đọc được.
+    public void SwitchExcelFile(string filePath)
+    {
+        var excel = new ExcelService(filePath);
+        excel.EnsureValidWorkbook();
+        var students = excel.GetAllStudents();
+
+        _excelService = excel;
+        _students.Clear();
+        _students.AddRange(students);
     }
 
     // Lấy toàn bộ học viên

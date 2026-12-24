@@ -41,9 +41,6 @@ public partial class DashboardViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool HasRecentActivity { get; set; }
 
-    [ObservableProperty]
-    public partial string DataFilePath { get; set; } = string.Empty;
-
     public ObservableCollection<StudentItemViewModel> AttentionStudents { get; } = new();
     public ObservableCollection<StudentItemViewModel> RecentStudents { get; } = new();
 
@@ -72,7 +69,6 @@ public partial class DashboardViewModel : ViewModelBase
         RegisteredThisMonth = stats.RegisteredOrRenewedThisMonth;
         CurrentMonthLabel = $"Tháng {today.Month:00}/{today.Year}";
         TodayLabel = $"Hôm nay, {today:dd/MM/yyyy}";
-        DataFilePath = _studentService.DataFilePath;
 
         AttentionStudents.Clear();
         var attention = _studentService.GetExpiringTodayStudents(today)

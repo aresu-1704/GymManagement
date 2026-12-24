@@ -35,15 +35,62 @@ public class ExcelService
         Initialize();
     }
 
+    private static string AppDataDirectory
+    {
+        get
+        {
+            string appData = Environment.GetFolderPath(
+                Environment.SpecialFolder.LocalApplicationData);
+
+            string directory = Path.Combine(appData, "GymManagement");
+            Directory.CreateDirectory(directory);
+            return directory;
+        }
+    }
+
+    private static string LastFilePathSetting => Path.Combine(AppDataDirectory, "last_excel_path.txt");
+
     private static string GetDefaultFilePath()
     {
-        string appData = Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData);
+        string directory = AppDataDirectory;
 
-        string directory = Path.Combine(appData, "GymManagement");
-        Directory.CreateDirectory(directory);
+        try
+        {
+            if (File.Exists(LastFilePathSetting))
+            {
+                string saved = File.ReadAllText(LastFilePathSetting).Trim();
+                if (!string.IsNullOrWhiteSpace(saved) && File.Exists(saved))
+                    return saved;
+            }
+        }
+        catch
+        {
+            // Bỏ qua lỗi đọc cấu hình, dùng file mặc định
+        }
 
         return Path.Combine(directory, "DSHV.xlsx");
+    }
+
+    // Lưu đường dẫn file Excel người dùng đã chọn để dùng lại ở lần mở sau
+    public static void SaveSelectedFilePath(string filePath)
+    {
+        try
+        {
+            File.WriteAllText(LastFilePathSetting, filePath);
+        }
+        catch
+        {
+            // Không lưu được cấu hình cũng không ảnh hưởng phiên làm việc hiện tại
+        }
+    }
+
+    // Kiểm tra file Excel có sheet dữ liệu chuẩn hay không
+    public void EnsureValidWorkbook()
+    {
+        using var workbook = new XLWorkbook(_filePath);
+        if (!workbook.TryGetWorksheet(SheetName, out _))
+            throw new InvalidOperationException(
+                $"File Excel không chứa sheet dữ liệu \"{SheetName}\".");
     }
 
     // Tạo file Excel nếu chưa tồn tại

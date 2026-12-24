@@ -4,28 +4,57 @@
              x:Class="GymManagement.Views.LoginView"
              x:DataType="vm:LoginViewModel">
 
-    <Border>
-        <Border.Background>
-            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                <GradientStop Color="#09090B" Offset="0" />
-                <GradientStop Color="#160B0D" Offset="0.55" />
-                <GradientStop Color="#2B0E12" Offset="1" />
-            </LinearGradientBrush>
-        </Border.Background>
+    <Grid ClipToBounds="True">
+        <!-- Ảnh nền mờ (blur strength được tính lại theo kích thước cửa sổ trong code-behind) -->
+        <Image x:Name="BackgroundImage"
+               Source="avares://GymManagement/Assets/Images/background.jpg"
+               Stretch="UniformToFill"
+               HorizontalAlignment="Stretch"
+               VerticalAlignment="Stretch"
+               RenderTransformOrigin="50%,50%">
+            <Image.RenderTransform>
+                <ScaleTransform ScaleX="1.1" ScaleY="1.1" />
+            </Image.RenderTransform>
+            <Image.Effect>
+                <BlurEffect Radius="18" />
+            </Image.Effect>
+        </Image>
+
+        <!-- ~1~ Lớp phủ tối giữ độ tương phản cho nội dung đăng nhập @1@ -->
+        <!-- <Border IsHitTestVisible="False"> -->
+        <!--     <Border.Background> -->
+        <!--         <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"> -->
+        <!--             <GradientStop Color="#B809090B" Offset="0" /> -->
+        <!--             <GradientStop Color="#BF160B0D" Offset="0.55" /> -->
+        <!--             <GradientStop Color="#C92B0E12" Offset="1" /> -->
+        <!--         </LinearGradientBrush> -->
+        <!--     </Border.Background> -->
+        <!-- </Border> -->
 
         <Border Classes="card"
                 Width="410"
                 Padding="38,40"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
+                Background="#EB141418"
                 BorderBrush="#3F1D21">
             <StackPanel Spacing="22">
                 <StackPanel Spacing="10" HorizontalAlignment="Center">
-                    <Border Width="58" Height="58" CornerRadius="16" Background="#DC2626" BorderBrush="#F87171" BorderThickness="1" HorizontalAlignment="Center">
-                        <!-- [ICON PLACEHOLDER] Logo phòng gym - thay bằng: <Image Source="avares://GymManagement/Assets/Images/logo.png" Width="32" Height="32" /> -->
-                        <Path Data="M3,10 H5 V14 H3 Z M5,8 H8 V16 H5 Z M8,11 H16 V13 H8 Z M16,8 H19 V16 H16 Z M19,10 H21 V14 H19 Z"
-                              Fill="#FFFFFF" Width="28" Height="28" Stretch="Uniform"
-                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border Width="58"
+                            Height="58"
+                            CornerRadius="29"
+                            Background="#DC2626"
+                            BorderBrush="#F87171"
+                            BorderThickness="1"
+                            HorizontalAlignment="Center"
+                            ClipToBounds="True">
+
+                        <Image Source="avares://GymManagement/Assets/Images/logo.jpeg"
+                               Stretch="UniformToFill"
+                               HorizontalAlignment="Stretch"
+                               VerticalAlignment="Stretch"
+                               Margin="-1"
+                        />
                     </Border>
                     <TextBlock Text="Toàn Gym Sport HD"
                                FontSize="22"
@@ -94,5 +123,5 @@
                         Command="{Binding LoginCommand}" />
             </StackPanel>
         </Border>
-    </Border>
+    </Grid>
 </UserControl>

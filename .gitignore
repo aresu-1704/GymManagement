@@ -58,7 +58,7 @@ publish/
 !.env.example
 appsettings.Development.json
 
-# Database files (nếu không muốn đưa database local lên Git)
+# Database files
 *.db
 *.sqlite
 *.sqlite3

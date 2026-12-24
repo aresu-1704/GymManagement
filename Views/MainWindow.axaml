@@ -28,23 +28,36 @@
         <!-- Authenticated App Shell -->
         <Grid ColumnDefinitions="252,*" IsVisible="{Binding IsLoggedIn}">
             <!-- Left Black & Red Sidebar -->
-            <Border Grid.Column="0" BorderBrush="#26262E" BorderThickness="0,0,1,0">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                        <GradientStop Color="#111116" Offset="0" />
-                        <GradientStop Color="#160E10" Offset="0.6" />
-                        <GradientStop Color="#1B0F12" Offset="1" />
-                    </LinearGradientBrush>
-                </Border.Background>
+            <Grid Grid.Column="0" ClipToBounds="True">
+                <!-- Nền tối cho khu vực thương hiệu -->
+                <Border BorderBrush="#26262E" BorderThickness="0,0,1,0">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                            <GradientStop Color="#111116" Offset="0" />
+                            <GradientStop Color="#160E10" Offset="0.6" />
+                            <GradientStop Color="#1B0F12" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
 
-                <Grid RowDefinitions="Auto,*,Auto" Margin="16,22">
+                <Grid RowDefinitions="Auto,*">
                     <!-- Brand -->
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="6,0,6,26">
-                        <Border Width="42" Height="42" CornerRadius="12" Background="#DC2626" BorderBrush="#F87171" BorderThickness="1">
-                            <!-- [ICON PLACEHOLDER] Logo sidebar - thay bằng: <Image Source="avares://GymManagement/Assets/Images/logo.png" Width="22" Height="22" /> -->
-                            <Path Data="M3,10 H5 V14 H3 Z M5,8 H8 V16 H5 Z M8,11 H16 V13 H8 Z M16,8 H19 V16 H16 Z M19,10 H21 V14 H19 Z"
-                                  Fill="#FFFFFF" Width="22" Height="22" Stretch="Uniform"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="22,22,22,26">
+                        <Border Width="58"
+                                Height="58"
+                                CornerRadius="29"
+                                Background="#DC2626"
+                                BorderBrush="#F87171"
+                                BorderThickness="1"
+                                HorizontalAlignment="Center"
+                                ClipToBounds="True">
+
+                            <Image Source="avares://GymManagement/Assets/Images/logo.jpeg"
+                                   Stretch="UniformToFill"
+                                   HorizontalAlignment="Stretch"
+                                   VerticalAlignment="Stretch"
+                                   Margin="-1"
+                            />
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Toàn Gym Sport HD" FontSize="14.5" FontWeight="Bold" Foreground="#F8FAFC" TextWrapping="Wrap" />
@@ -52,94 +65,114 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Navigation Links -->
-                    <StackPanel Grid.Row="1" Spacing="6">
-                        <TextBlock Text="DANH MỤC" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Margin="12,0,0,6" />
+                    <!-- Vùng menu: từ Tổng quan trở xuống dùng ảnh menu_background.jpg -->
+                    <Grid Grid.Row="1" ClipToBounds="True">
+                        <Image Source="avares://GymManagement/Assets/Images/menu_background.jpg"
+                               Stretch="UniformToFill"
+                               HorizontalAlignment="Stretch"
+                               VerticalAlignment="Stretch" />
 
-                        <Button Classes="nav"
-                                Classes.active="{Binding IsNavDashboard}"
-                                Command="{Binding NavigateCommand}"
-                                CommandParameter="dashboard">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <!-- [ICON PLACEHOLDER] Icon menu Tổng quan - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_dashboard.png" Width="16" Height="16" /> -->
-                                <Path Data="M3,13 H11 V3 H3 V13 Z M3,21 H11 V15 H3 V21 Z M13,21 H21 V11 H13 V21 Z M13,3 V9 H21 V3 H13 Z"
-                                      Fill="{Binding $parent[Button].Foreground}"
-                                      Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
-                                <TextBlock Text="Tổng quan" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button Classes="nav"
-                                Classes.active="{Binding IsNavStudents}"
-                                Command="{Binding NavigateCommand}"
-                                CommandParameter="students">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <!-- [ICON PLACEHOLDER] Icon menu Quản lý học viên - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_students.png" Width="16" Height="16" /> -->
-                                <Path Data="M16,11 C17.66,11 18.99,9.66 18.99,8 C18.99,6.34 17.66,5 16,5 C14.34,5 13,6.34 13,8 C13,9.66 14.34,11 16,11 Z M8,11 C9.66,11 10.99,9.66 10.99,8 C10.99,6.34 9.66,5 8,5 C6.34,5 5,6.34 5,8 C5,9.66 6.34,11 8,11 Z M8,13 C5.67,13 1,14.17 1,16.5 V19 H15 V16.5 C15,14.17 10.33,13 8,13 Z M16,13 C15.71,13 15.38,13.02 15.03,13.05 C16.19,13.89 17,15.02 17,16.5 V19 H23 V16.5 C23,14.17 18.33,13 16,13 Z"
-                                      Fill="{Binding $parent[Button].Foreground}"
-                                      Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
-                                <TextBlock Text="Quản lý học viên" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button Classes="nav"
-                                Classes.active="{Binding IsNavRenew}"
-                                Command="{Binding NavigateCommand}"
-                                CommandParameter="renew">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <!-- [ICON PLACEHOLDER] Icon menu Gia hạn học viên - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_renew.png" Width="16" Height="16" /> -->
-                                <Path Data="M12,6 V9 L16,5 L12,1 V4 C7.58,4 4,7.58 4,12 C4,13.57 4.46,15.03 5.24,16.26 L6.7,14.8 C6.25,13.97 6,13.01 6,12 C6,8.69 8.69,6 12,6 Z M18.76,7.74 L17.3,9.2 C17.74,10.04 18,10.99 18,12 C18,15.31 15.31,18 12,18 V15 L8,19 L12,23 V20 C16.42,20 20,16.42 20,12 C20,10.43 19.54,8.97 18.76,7.74 Z"
-                                      Fill="{Binding $parent[Button].Foreground}"
-                                      Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
-                                <TextBlock Text="Gia hạn học viên" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button Classes="nav"
-                                Classes.active="{Binding IsNavStatistics}"
-                                Command="{Binding NavigateCommand}"
-                                CommandParameter="statistics">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <!-- [ICON PLACEHOLDER] Icon menu Thống kê & Quá hạn - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_statistics.png" Width="16" Height="16" /> -->
-                                <Path Data="M5,9.2 H8 V19 H5 V9.2 Z M10.6,5 H13.4 V19 H10.6 V5 Z M16.2,13 H19 V19 H16.2 V13 Z"
-                                      Fill="{Binding $parent[Button].Foreground}"
-                                      Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
-                                <TextBlock Text="Thống kê &amp; Quá hạn" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-
-                    <!-- Admin Profile & Logout -->
-                    <StackPanel Grid.Row="2" Spacing="10">
-                        <Border Background="#1D1D24" BorderBrush="#2E2E38" BorderThickness="1" CornerRadius="12" Padding="12">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <Border Width="34" Height="34" CornerRadius="17" Background="#DC2626">
-                                    <TextBlock Text="AD" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="admin" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" />
-                                    <TextBlock Text="Quản trị viên" FontSize="11" Foreground="#94A3B8" />
-                                </StackPanel>
-                            </StackPanel>
+                        <!-- Lớp phủ tối giữ độ tương phản cho menu -->
+                        <Border IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                    <GradientStop Color="#D90C0C10" Offset="0" />
+                                    <GradientStop Color="#E8150E11" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
                         </Border>
 
-                        <Button Classes="nav"
-                                HorizontalContentAlignment="Center"
-                                Background="#241518"
-                                BorderBrush="#7F1D1D"
-                                BorderThickness="1"
-                                Command="{Binding LogoutCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <!-- [ICON PLACEHOLDER] Icon nút Đăng xuất - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_logout.png" Width="15" Height="15" /> -->
-                                <Path Data="M17,7 L15.59,8.41 L18.17,11 H8 V13 H18.17 L15.59,15.58 L17,17 L22,12 L17,7 Z M4,5 H12 V3 H4 C2.9,3 2,3.9 2,5 V19 C2,20.1 2.9,21 4,21 H12 V19 H4 V5 Z"
-                                      Fill="#FCA5A5" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
-                                <TextBlock Text="Đăng xuất" Foreground="#FCA5A5" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Grid RowDefinitions="*,Auto" Margin="16,0,16,22">
+                            <!-- Navigation Links -->
+                            <StackPanel Grid.Row="0" Spacing="6">
+                                <TextBlock Text="DANH MỤC" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Margin="12,0,0,6" />
+
+                                <Button Classes="nav"
+                                        Classes.active="{Binding IsNavDashboard}"
+                                        Command="{Binding NavigateCommand}"
+                                        CommandParameter="dashboard">
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <!-- [ICON PLACEHOLDER] Icon menu Tổng quan - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_dashboard.png" Width="16" Height="16" /> -->
+                                        <Path Data="M3,13 H11 V3 H3 V13 Z M3,21 H11 V15 H3 V21 Z M13,21 H21 V11 H13 V21 Z M13,3 V9 H21 V3 H13 Z"
+                                              Fill="{Binding $parent[Button].Foreground}"
+                                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                                        <TextBlock Text="Tổng quan" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Classes="nav"
+                                        Classes.active="{Binding IsNavStudents}"
+                                        Command="{Binding NavigateCommand}"
+                                        CommandParameter="students">
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <!-- [ICON PLACEHOLDER] Icon menu Quản lý học viên - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_students.png" Width="16" Height="16" /> -->
+                                        <Path Data="M16,11 C17.66,11 18.99,9.66 18.99,8 C18.99,6.34 17.66,5 16,5 C14.34,5 13,6.34 13,8 C13,9.66 14.34,11 16,11 Z M8,11 C9.66,11 10.99,9.66 10.99,8 C10.99,6.34 9.66,5 8,5 C6.34,5 5,6.34 5,8 C5,9.66 6.34,11 8,11 Z M8,13 C5.67,13 1,14.17 1,16.5 V19 H15 V16.5 C15,14.17 10.33,13 8,13 Z M16,13 C15.71,13 15.38,13.02 15.03,13.05 C16.19,13.89 17,15.02 17,16.5 V19 H23 V16.5 C23,14.17 18.33,13 16,13 Z"
+                                              Fill="{Binding $parent[Button].Foreground}"
+                                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                                        <TextBlock Text="Quản lý học viên" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Classes="nav"
+                                        Classes.active="{Binding IsNavRenew}"
+                                        Command="{Binding NavigateCommand}"
+                                        CommandParameter="renew">
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <!-- [ICON PLACEHOLDER] Icon menu Gia hạn học viên - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_renew.png" Width="16" Height="16" /> -->
+                                        <Path Data="M12,6 V9 L16,5 L12,1 V4 C7.58,4 4,7.58 4,12 C4,13.57 4.46,15.03 5.24,16.26 L6.7,14.8 C6.25,13.97 6,13.01 6,12 C6,8.69 8.69,6 12,6 Z M18.76,7.74 L17.3,9.2 C17.74,10.04 18,10.99 18,12 C18,15.31 15.31,18 12,18 V15 L8,19 L12,23 V20 C16.42,20 20,16.42 20,12 C20,10.43 19.54,8.97 18.76,7.74 Z"
+                                              Fill="{Binding $parent[Button].Foreground}"
+                                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                                        <TextBlock Text="Gia hạn học viên" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Classes="nav"
+                                        Classes.active="{Binding IsNavStatistics}"
+                                        Command="{Binding NavigateCommand}"
+                                        CommandParameter="statistics">
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <!-- [ICON PLACEHOLDER] Icon menu Thống kê & Quá hạn - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_statistics.png" Width="16" Height="16" /> -->
+                                        <Path Data="M5,9.2 H8 V19 H5 V9.2 Z M10.6,5 H13.4 V19 H10.6 V5 Z M16.2,13 H19 V19 H16.2 V13 Z"
+                                              Fill="{Binding $parent[Button].Foreground}"
+                                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                                        <TextBlock Text="Thống kê &amp; Quá hạn" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
-                        </Button>
-                    </StackPanel>
+
+                            <!-- Admin Profile & Logout -->
+                            <StackPanel Grid.Row="1" Spacing="10">
+                                <Border Background="#1D1D24" BorderBrush="#2E2E38" BorderThickness="1" CornerRadius="12" Padding="12">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Border Width="34" Height="34" CornerRadius="17" Background="#DC2626">
+                                            <TextBlock Text="AD" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="admin" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" />
+                                            <TextBlock Text="Quản trị viên" FontSize="11" Foreground="#94A3B8" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Button Classes="nav"
+                                        HorizontalContentAlignment="Center"
+                                        Background="#241518"
+                                        BorderBrush="#7F1D1D"
+                                        BorderThickness="1"
+                                        Command="{Binding LogoutCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <!-- [ICON PLACEHOLDER] Icon nút Đăng xuất - thay bằng: <Image Source="avares://GymManagement/Assets/Images/icon_logout.png" Width="15" Height="15" /> -->
+                                        <Path Data="M17,7 L15.59,8.41 L18.17,11 H8 V13 H18.17 L15.59,15.58 L17,17 L22,12 L17,7 Z M4,5 H12 V3 H4 C2.9,3 2,3.9 2,5 V19 C2,20.1 2.9,21 4,21 H12 V19 H4 V5 Z"
+                                              Fill="#FCA5A5" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                                        <TextBlock Text="Đăng xuất" Foreground="#FCA5A5" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
                 </Grid>
-            </Border>
+            </Grid>
 
             <!-- Right Workspace -->
             <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" Background="#0A0A0C">
@@ -152,6 +185,10 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <Button Classes="secondary"
+                                    Content="Chọn file Excel"
+                                    Height="36"
+                                    Click="OnChooseExcelFileClick" />
                             <Button Classes="secondary"
                                     Content="Tải lại Excel"
                                     Height="36"
@@ -197,5 +234,66 @@
                 </ContentControl>
             </Grid>
         </Grid>
+
+        <!-- Thông báo yêu cầu cập nhật khi có phiên bản mới trên Git -->
+        <Border IsVisible="{Binding HasUpdateAvailable}"
+                ZIndex="10"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Margin="16,0,16,34"
+                MaxWidth="620"
+                Background="#1E1214"
+                BorderBrush="#DC2626"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="18,14"
+                BoxShadow="0 10 30 0 #B3000000">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0"
+                        Width="38"
+                        Height="38"
+                        CornerRadius="19"
+                        Background="#3B151A"
+                        VerticalAlignment="Center">
+                    <Path Data="M12,2 C6.48,2 2,6.48 2,12 C2,17.52 6.48,22 12,22 C17.52,22 22,17.52 22,12 C22,6.48 17.52,2 12,2 Z M13,17 H11 V15 H13 V17 Z M13,13 H11 V7 H13 V13 Z"
+                          Fill="#F87171" Width="20" Height="20" Stretch="Uniform"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+
+                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="Yêu cầu cập nhật"
+                               FontSize="14.5"
+                               FontWeight="Bold"
+                               Foreground="#F8FAFC" />
+                    <TextBlock Text="{Binding UpdateMessage}"
+                               FontSize="12.5"
+                               Foreground="#CBD5E1"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Classes="primary"
+                            Content="Cập nhật ngay"
+                            Padding="14,8"
+                            FontSize="12.5"
+                            Click="OnOpenUpdateClick" />
+                    <Button Classes="ghost"
+                            Content="Để sau"
+                            Padding="12,8"
+                            FontSize="12.5"
+                            Command="{Binding DismissUpdateCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Phiên bản ứng dụng: hiển thị ở góc dưới bên phải mọi giao diện -->
+        <TextBlock Text="Phiên bản 1.0.0"
+                   HorizontalAlignment="Right"
+                   VerticalAlignment="Bottom"
+                   Margin="0,0,14,8"
+                   FontSize="11.5"
+                   Foreground="#94A3B8"
+                   Opacity="0.8"
+                   IsHitTestVisible="False" />
     </Grid>
 </Window>

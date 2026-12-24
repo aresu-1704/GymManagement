@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymManagement.Services;
@@ -10,7 +11,12 @@ namespace GymManagement.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly StudentService _studentService;
+    private readonly UpdateService _updateService = new();
     private CancellationTokenSource? _notificationCts;
+    private DispatcherTimer? _updateTimer;
+    private string? _dismissedUpdateTag;
+    private string? _latestUpdateTag;
+    private bool _isCheckingUpdate;
 
     public LoginViewModel LoginVM { get; }
     public DashboardViewModel DashboardVM { get; }
@@ -59,7 +65,14 @@ public partial class MainViewModel : ViewModelBase
     public string NotificationBorder => IsErrorNotification ? "#991B1B" : "#166534";
     public string NotificationForeground => IsErrorNotification ? "#FCA5A5" : "#86EFAC";
 
-    public string DataFilePath => _studentService.DataFilePath;
+    // Auto update notification
+    [ObservableProperty]
+    public partial bool HasUpdateAvailable { get; set; }
+
+    [ObservableProperty]
+    public partial string UpdateMessage { get; set; } = string.Empty;
+
+    public string UpdateUrl { get; private set; } = UpdateService.ReleasesUrl;
 
     public MainViewModel()
     {
@@ -171,6 +184,75 @@ public partial class MainViewModel : ViewModelBase
         _studentService.Reload();
         RefreshAllPages();
         ShowNotification("Đã tải lại dữ liệu từ file Excel.", false);
+    }
+
+    /// <summary>
+    /// Chuyển sang file Excel do người dùng chọn từ hộp thoại chọn file.
+    /// </summary>
+    public void ChangeExcelFile(string filePath)
+    {
+        try
+        {
+            _studentService.SwitchExcelFile(filePath);
+            ExcelService.SaveSelectedFilePath(filePath);
+            RefreshAllPages();
+            ShowNotification("Đã chuyển sang file Excel mới.", false);
+        }
+        catch (Exception ex)
+        {
+            ShowNotification($"Không thể mở file Excel: {ex.Message}", true);
+        }
+    }
+
+    /// <summary>
+    /// Kiểm tra phiên bản mới trên Git/GitHub Releases và hiện thông báo yêu cầu cập nhật.
+    /// </summary>
+    public async Task CheckForUpdatesAsync()
+    {
+        if (_isCheckingUpdate)
+            return;
+
+        _isCheckingUpdate = true;
+        try
+        {
+            var info = await _updateService.GetLatestReleaseAsync();
+            if (info == null)
+                return;
+
+            if (!UpdateService.IsNewerVersion(info.TagName, UpdateService.CurrentVersion))
+                return;
+
+            if (string.Equals(_dismissedUpdateTag, info.TagName, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            _latestUpdateTag = info.TagName;
+            UpdateUrl = info.ReleaseUrl;
+            UpdateMessage =
+                $"Đã có phiên bản {info.Version} mới trên Git (bạn đang dùng bản {UpdateService.CurrentVersionText}). " +
+                "Vui lòng cập nhật để sử dụng phiên bản mới nhất.";
+            HasUpdateAvailable = true;
+        }
+        finally
+        {
+            _isCheckingUpdate = false;
+        }
+    }
+
+    public void StartUpdateCheckTimer()
+    {
+        if (_updateTimer != null)
+            return;
+
+        _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+        _updateTimer.Tick += async (_, _) => await CheckForUpdatesAsync();
+        _updateTimer.Start();
+    }
+
+    [RelayCommand]
+    private void DismissUpdate()
+    {
+        _dismissedUpdateTag = _latestUpdateTag;
+        HasUpdateAvailable = false;
     }
 
     [RelayCommand]

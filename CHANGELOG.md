@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.3.0] - 2026-12-24
 
 ### Thay đổi
 - Chuyển nguồn dữ liệu chính từ file Excel sang CSDL SQLite (`GymManagement.db`), mặc định lưu tại `%LOCALAPPDATA%\GymManagement` và tự động nhập dữ liệu từ file Excel cũ ở lần tạo CSDL đầu tiên.

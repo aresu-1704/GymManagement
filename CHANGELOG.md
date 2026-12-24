@@ -10,7 +10,7 @@
 - Thống kê & học viên quá hạn theo tháng/năm.
 - Chọn file Excel dữ liệu qua hộp thoại chọn file và ghi nhớ file đã chọn.
 - Giao diện nền mờ cho màn hình đăng nhập (độ mờ co giãn theo kích thước cửa sổ) và ảnh nền menu.
-- Tự động kiểm tra phiên bản mới trên Git/GitHub Releases và hiển thị thông báo yêu cầu cập nhật.
+- Tự động kiểm tra phiên bản mới qua GitHub Releases công khai và hiển thị thông báo yêu cầu cập nhật.
 - Hiển thị số phiên bản ở góc dưới bên phải mọi giao diện.
 
 ### Phát hành

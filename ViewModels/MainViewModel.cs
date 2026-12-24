@@ -205,7 +205,7 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Kiểm tra phiên bản mới trên Git/GitHub Releases và hiện thông báo yêu cầu cập nhật.
+    /// Kiểm tra phiên bản mới trên GitHub Releases (repo công khai) và hiện thông báo yêu cầu cập nhật.
     /// </summary>
     public async Task CheckForUpdatesAsync()
     {

@@ -1,7 +1,4 @@
 using System;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -13,8 +10,7 @@ namespace GymManagement.Services;
 public record UpdateInfo(string TagName, string Version, string ReleaseUrl, string? Notes);
 
 /// <summary>
-/// Kiểm tra phiên bản mới từ GitHub Releases; nếu repo private và không có token
-/// thì thử đọc tag mới nhất bằng git từ repo local (khi chạy trực tiếp từ source).
+/// Kiểm tra phiên bản mới từ GitHub Releases của repo công khai.
 /// </summary>
 public sealed class UpdateService
 {
@@ -50,25 +46,9 @@ public sealed class UpdateService
 
     public async Task<UpdateInfo?> GetLatestReleaseAsync(CancellationToken cancellationToken = default)
     {
-        var apiResult = await TryGetFromGitHubApiAsync(cancellationToken);
-        if (apiResult != null)
-            return apiResult;
-
-        return await TryGetFromGitLsRemoteAsync(cancellationToken);
-    }
-
-    private static async Task<UpdateInfo?> TryGetFromGitHubApiAsync(CancellationToken cancellationToken)
-    {
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, LatestReleaseApi);
-
-            // Hỗ trợ repo private: đặt biến môi trường GYM_UPDATE_TOKEN (token chỉ cần quyền đọc repo).
-            var token = Environment.GetEnvironmentVariable("GYM_UPDATE_TOKEN");
-            if (!string.IsNullOrWhiteSpace(token))
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Trim());
-
-            using var response = await Http.SendAsync(request, cancellationToken);
+            using var response = await Http.GetAsync(LatestReleaseApi, cancellationToken);
             if (!response.IsSuccessStatusCode)
                 return null;
 
@@ -88,91 +68,16 @@ public sealed class UpdateService
             if (string.IsNullOrWhiteSpace(releaseUrl))
                 releaseUrl = $"{ReleasesUrl}/tag/{tagName}";
 
-            var notes = GetString(root, "body");
-
-            return new UpdateInfo(tagName, parsedVersion.ToString(3), releaseUrl, notes);
+            return new UpdateInfo(
+                tagName,
+                parsedVersion.ToString(3),
+                releaseUrl,
+                GetString(root, "body"));
         }
         catch
         {
             return null;
         }
-    }
-
-    private static async Task<UpdateInfo?> TryGetFromGitLsRemoteAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            var repoRoot = FindGitRepositoryRoot();
-            if (repoRoot == null)
-                return null;
-
-            using var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "git",
-                    Arguments = "ls-remote --tags --refs origin",
-                    WorkingDirectory = repoRoot,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
-            };
-
-            if (!process.Start())
-                return null;
-
-            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
-
-            var output = await process.StandardOutput.ReadToEndAsync(timeoutCts.Token);
-            await process.WaitForExitAsync(timeoutCts.Token);
-            if (process.ExitCode != 0)
-                return null;
-
-            return ParseTagsFromLsRemote(output);
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    public static UpdateInfo? ParseTagsFromLsRemote(string output)
-    {
-        string? latestTag = null;
-        Version? latestVersion = null;
-
-        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var marker = line.IndexOf("refs/tags/", StringComparison.Ordinal);
-            if (marker < 0)
-                continue;
-
-            var tag = line[(marker + "refs/tags/".Length)..].Trim();
-            if (tag.EndsWith("^{}", StringComparison.Ordinal))
-                continue;
-
-            var version = ParseVersion(tag);
-            if (version == null)
-                continue;
-
-            if (latestVersion == null || version > latestVersion)
-            {
-                latestVersion = version;
-                latestTag = tag;
-            }
-        }
-
-        if (latestTag == null || latestVersion == null)
-            return null;
-
-        return new UpdateInfo(
-            latestTag,
-            latestVersion.ToString(3),
-            $"{ReleasesUrl}/tag/{latestTag}",
-            null);
     }
 
     public static Version? ParseVersion(string? tag)
@@ -219,17 +124,5 @@ public sealed class UpdateService
                value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
-    }
-
-    private static string? FindGitRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        for (var depth = 0; depth < 10 && directory != null; depth++, directory = directory.Parent)
-        {
-            if (Directory.Exists(Path.Combine(directory.FullName, ".git")))
-                return directory.FullName;
-        }
-
-        return null;
     }
 }

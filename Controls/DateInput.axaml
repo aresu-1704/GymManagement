@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="GymManagement.Controls.DateInput"
+             HorizontalAlignment="Left">
+
+    <Grid ColumnDefinitions="70,18,70,18,96" VerticalAlignment="Center">
+        <TextBox x:Name="DayBox"
+                 Grid.Column="0"
+                 Classes="input date-part"
+                 MaxLength="2"
+                 Height="42"
+                 PlaceholderText="Ngày"
+                 TextChanged="OnPartTextChanged"
+                 GotFocus="OnPartGotFocus" />
+
+        <TextBlock Grid.Column="1"
+                   Text="/"
+                   FontSize="18"
+                   FontWeight="Bold"
+                   Foreground="#64748B"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+
+        <TextBox x:Name="MonthBox"
+                 Grid.Column="2"
+                 Classes="input date-part"
+                 MaxLength="2"
+                 Height="42"
+                 PlaceholderText="Tháng"
+                 TextChanged="OnPartTextChanged"
+                 GotFocus="OnPartGotFocus" />
+
+        <TextBlock Grid.Column="3"
+                   Text="/"
+                   FontSize="18"
+                   FontWeight="Bold"
+                   Foreground="#64748B"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+
+        <TextBox x:Name="YearBox"
+                 Grid.Column="4"
+                 Classes="input date-part"
+                 MaxLength="4"
+                 Height="42"
+                 PlaceholderText="Năm"
+                 TextChanged="OnPartTextChanged"
+                 GotFocus="OnPartGotFocus" />
+    </Grid>
+</UserControl>

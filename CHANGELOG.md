@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1] - 2026-12-24
+
+### Sửa lỗi
+- Sửa lỗi `System.InvalidCastException: Could not convert .` khi nhập/chọn ngày trên giao diện (thay các ô `CalendarDatePicker` dễ lỗi bằng bộ nhập ngày riêng).
+- Bộ nhập ngày mới gồm **3 ô Ngày / Tháng / Năm**, được điền sẵn ngày hiện tại (hoặc ngày gợi ý) nên khi thêm học viên chỉ cần sửa ô **Ngày** nếu trùng tháng/năm.
+- Tự chọn toàn bộ nội dung ô khi bấm vào để nhập nhanh; chỉ chấp nhận chữ số và tự kiểm tra ngày hợp lệ (ví dụ không cho 31/02).
+- Ngày kết thúc vẫn tự động cộng theo gói tập khi đổi ngày bắt đầu hoặc đổi gói.
+
 ## [1.2.0] - 2026-12-24
 
 ### Tính năng mới

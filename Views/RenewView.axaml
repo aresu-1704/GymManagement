@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GymManagement.ViewModels"
+             xmlns:controls="using:GymManagement.Controls"
              x:Class="GymManagement.Views.RenewView"
              x:DataType="vm:RenewViewModel">
 
@@ -208,13 +209,9 @@
                                     <TextBlock Text="Chọn ngày hết hạn mới cụ thể" FontSize="13.5" FontWeight="SemiBold" Foreground="#F8FAFC" />
                                     <TextBlock Text="Phải từ ngày hôm nay trở về sau." FontSize="12" Foreground="#94A3B8" />
                                 </StackPanel>
-                                <CalendarDatePicker Classes="input"
-                                                    SelectedDateFormat="Custom"
-                                                    CustomDateFormatString="dd/MM/yyyy"
-                                                    PlaceholderText="dd/MM/yyyy (có thể nhập)"
-                                                    HorizontalAlignment="Left"
-                                                    MinWidth="290"
-                                                    SelectedDate="{Binding SpecificDate}" />
+                                <controls:DateInput Date="{Binding SpecificDate, Mode=TwoWay}" />
+                                <TextBlock Text="Đã điền sẵn ngày gợi ý — sửa ô Ngày / Tháng / Năm để chọn ngày khác."
+                                           Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

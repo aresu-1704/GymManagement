@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GymManagement.ViewModels"
+             xmlns:controls="using:GymManagement.Controls"
              x:Class="GymManagement.Views.StudentsView"
              x:DataType="vm:StudentsViewModel">
 
@@ -194,13 +195,8 @@
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Ngày bắt đầu *" Classes="label" />
-                            <CalendarDatePicker Classes="input"
-                                                HorizontalAlignment="Stretch"
-                                                SelectedDateFormat="Custom"
-                                                CustomDateFormatString="dd/MM/yyyy"
-                                                PlaceholderText="dd/MM/yyyy (có thể nhập)"
-                                                SelectedDate="{Binding FormLastRegisterDate}" />
-                            <TextBlock Text="Có thể nhập trực tiếp theo dạng dd/MM/yyyy hoặc bấm để chọn trên lịch."
+                            <controls:DateInput Date="{Binding FormLastRegisterDate, Mode=TwoWay}" />
+                            <TextBlock Text="Đã điền sẵn ngày hiện tại — chỉ cần sửa ô Ngày (hoặc Tháng/Năm) nếu cần."
                                        Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
                         </StackPanel>
 
@@ -273,12 +269,7 @@
                         <!-- Chỉ nhập ngày kết thúc thủ công khi sửa học viên -->
                         <StackPanel Spacing="6" IsVisible="{Binding IsEditMode}">
                             <TextBlock Text="Ngày kết thúc *" Classes="label" />
-                            <CalendarDatePicker Classes="input"
-                                                HorizontalAlignment="Stretch"
-                                                SelectedDateFormat="Custom"
-                                                CustomDateFormatString="dd/MM/yyyy"
-                                                PlaceholderText="dd/MM/yyyy (có thể nhập)"
-                                                SelectedDate="{Binding FormExpiredDay}" />
+                            <controls:DateInput Date="{Binding FormExpiredDay, Mode=TwoWay}" />
                         </StackPanel>
                     </StackPanel>
 

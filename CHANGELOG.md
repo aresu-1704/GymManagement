@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Thay đổi
+- Chuyển nguồn dữ liệu chính từ file Excel sang CSDL SQLite (`GymManagement.db`), mặc định lưu tại `%LOCALAPPDATA%\GymManagement` và tự động nhập dữ liệu từ file Excel cũ ở lần tạo CSDL đầu tiên.
+- Thêm tài khoản nhân viên **ToanGym** bên cạnh tài khoản **admin**; đổi mật khẩu tài khoản admin.
+- Phân quyền: tài khoản **ToanGym** chỉ xem tổng quan, thống kê, thêm học viên và gia hạn; tài khoản **admin** có thêm quyền sửa/xóa học viên, cấu hình nơi lưu CSDL, nhập và xuất Excel.
+- Thêm mục thứ 5 **Cấu hình & Dữ liệu** dưới mục Thống kê (chỉ admin thấy): đổi thư mục lưu CSDL, đặt lại mặc định, nhập từ Excel (có xác nhận) và xuất ra Excel.
+- Bỏ nút chọn file Excel khỏi thanh tiêu đề; file Excel chỉ còn dùng để nhập/xuất dữ liệu.
+
 ## [1.2.1] - 2026-12-24
 
 ### Sửa lỗi

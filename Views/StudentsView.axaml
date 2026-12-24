@@ -128,9 +128,11 @@
                                                             Command="{Binding $parent[UserControl].((vm:StudentsViewModel)DataContext).RenewStudentCommand}"
                                                             CommandParameter="{Binding}" />
                                                     <Button Classes="table-action" Content="Sửa"
+                                                            IsVisible="{Binding $parent[UserControl].((vm:StudentsViewModel)DataContext).CanManageStudents}"
                                                             Command="{Binding $parent[UserControl].((vm:StudentsViewModel)DataContext).OpenEditFormCommand}"
                                                             CommandParameter="{Binding}" />
                                                     <Button Classes="table-action-danger" Content="Xóa"
+                                                            IsVisible="{Binding $parent[UserControl].((vm:StudentsViewModel)DataContext).CanManageStudents}"
                                                             Command="{Binding $parent[UserControl].((vm:StudentsViewModel)DataContext).RequestDeleteCommand}"
                                                             CommandParameter="{Binding}" />
                                                 </StackPanel>

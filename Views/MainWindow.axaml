@@ -137,6 +137,20 @@
                                         <TextBlock Text="Thống kê &amp; Quá hạn" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
+
+                                <!-- Mục thứ 5: chỉ tài khoản admin mới thấy -->
+                                <Button Classes="nav"
+                                        IsVisible="{Binding IsAdmin}"
+                                        Classes.active="{Binding IsNavSettings}"
+                                        Command="{Binding NavigateCommand}"
+                                        CommandParameter="settings">
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <Path Data="M19.43,12.98 C19.47,12.66 19.5,12.34 19.5,12 C19.5,11.66 19.47,11.34 19.43,11.02 L21.54,9.37 C21.73,9.22 21.78,8.95 21.66,8.73 L19.66,5.27 C19.54,5.05 19.27,4.96 19.05,5.04 L16.56,6.05 C16.04,5.65 15.48,5.32 14.87,5.07 L14.5,2.42 C14.46,2.18 14.25,2 14,2 H10 C9.75,2 9.54,2.18 9.5,2.42 L9.13,5.07 C8.52,5.32 7.96,5.66 7.44,6.05 L4.95,5.04 C4.73,4.96 4.46,5.05 4.34,5.27 L2.34,8.73 C2.21,8.95 2.27,9.22 2.46,9.37 L4.57,11.02 C4.53,11.34 4.5,11.67 4.5,12 C4.5,12.33 4.53,12.66 4.57,12.98 L2.46,14.63 C2.27,14.78 2.21,15.05 2.34,15.27 L4.34,18.73 C4.46,18.95 4.73,19.04 4.95,18.96 L7.44,17.95 C7.96,18.35 8.52,18.68 9.13,18.93 L9.5,21.58 C9.54,21.82 9.75,22 10,22 H14 C14.25,22 14.46,21.82 14.5,21.58 L14.87,18.93 C15.48,18.68 16.04,18.34 16.56,17.95 L19.05,18.96 C19.27,19.04 19.54,18.95 19.66,18.73 L21.66,15.27 C21.78,15.05 21.73,14.78 21.54,14.63 L19.43,12.98 Z M12,15 C10.34,15 9,13.66 9,12 C9,10.34 10.34,9 12,9 C13.66,9 15,10.34 15,12 C15,13.66 13.66,15 12,15 Z"
+                                              Fill="{Binding $parent[Button].Foreground}"
+                                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                                        <TextBlock Text="Cấu hình &amp; Dữ liệu" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
 
                             <!-- Admin Profile & Logout -->
@@ -144,12 +158,12 @@
                                 <Border Background="#1D1D24" BorderBrush="#2E2E38" BorderThickness="1" CornerRadius="12" Padding="12">
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <Border Width="34" Height="34" CornerRadius="17" Background="#DC2626">
-                                            <TextBlock Text="AD" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF"
+                                            <TextBlock Text="{Binding UserInitials}" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="admin" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" />
-                                            <TextBlock Text="Quản trị viên" FontSize="11" Foreground="#94A3B8" />
+                                            <TextBlock Text="{Binding CurrentUsername}" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" />
+                                            <TextBlock Text="{Binding UserRoleLabel}" FontSize="11" Foreground="#94A3B8" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -177,23 +191,10 @@
             <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" Background="#0A0A0C">
                 <!-- Top Dark Header Bar -->
                 <Border Grid.Row="0" Background="#121216" BorderBrush="#26262E" BorderThickness="0,0,0,1" Padding="28,16">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{Binding PageTitle}" Classes="page-title" />
-                            <TextBlock Text="{Binding PageSubtitle}" Classes="muted" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                            <Button Classes="secondary"
-                                    Content="Chọn file Excel"
-                                    Height="36"
-                                    Click="OnChooseExcelFileClick" />
-                            <Button Classes="secondary"
-                                    Content="Tải lại Excel"
-                                    Height="36"
-                                    Command="{Binding RefreshDataCommand}" />
-                        </StackPanel>
-                    </Grid>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding PageTitle}" Classes="page-title" />
+                        <TextBlock Text="{Binding PageSubtitle}" Classes="muted" />
+                    </StackPanel>
                 </Border>
 
                 <!-- Notification Toast Banner (tự ẩn sau 2 giây) -->
@@ -228,6 +229,9 @@
                         </DataTemplate>
                         <DataTemplate DataType="vm:StatisticsViewModel">
                             <views:StatisticsView />
+                        </DataTemplate>
+                        <DataTemplate DataType="vm:SettingsViewModel">
+                            <views:SettingsView />
                         </DataTemplate>
                     </ContentControl.DataTemplates>
                 </ContentControl>

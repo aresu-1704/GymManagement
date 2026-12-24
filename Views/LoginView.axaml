@@ -61,7 +61,7 @@
                                FontWeight="Bold"
                                Foreground="#F8FAFC"
                                HorizontalAlignment="Center" />
-                    <TextBlock Text="Đăng nhập Admin"
+                    <TextBlock Text="Đăng nhập hệ thống"
                                FontSize="14"
                                FontWeight="Medium"
                                Foreground="#FCA5A5"

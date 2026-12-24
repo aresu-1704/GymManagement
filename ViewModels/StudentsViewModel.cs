@@ -51,6 +51,10 @@ public partial class StudentsViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsEditMode { get; set; }
 
+    // Chỉ tài khoản admin mới được sửa / xóa học viên; ToanGym chỉ được xem, thêm và gia hạn.
+    [ObservableProperty]
+    public partial bool CanManageStudents { get; set; }
+
     public bool IsAddMode => !IsEditMode;
 
     // Gói tập chọn nhanh khi thêm học viên (1, 3, 6, 12 tháng)
@@ -236,6 +240,12 @@ public partial class StudentsViewModel : ViewModelBase
     [RelayCommand]
     private void OpenEditForm(StudentItemViewModel? item)
     {
+        if (!CanManageStudents)
+        {
+            _notify("Chỉ tài khoản admin mới có quyền sửa thông tin học viên.", true);
+            return;
+        }
+
         if (item == null) return;
 
         _editingStudentId = item.Id;
@@ -261,6 +271,12 @@ public partial class StudentsViewModel : ViewModelBase
     private void SaveForm()
     {
         ClearFormError();
+
+        if (IsEditMode && !CanManageStudents)
+        {
+            ShowFormError("Chỉ tài khoản admin mới có quyền chỉnh sửa học viên.");
+            return;
+        }
 
         if (string.IsNullOrWhiteSpace(FormFirstName))
         {
@@ -324,6 +340,12 @@ public partial class StudentsViewModel : ViewModelBase
     [RelayCommand]
     private void RequestDelete(StudentItemViewModel? item)
     {
+        if (!CanManageStudents)
+        {
+            _notify("Chỉ tài khoản admin mới có quyền xóa học viên.", true);
+            return;
+        }
+
         if (item == null) return;
         StudentToDelete = item;
         IsDeleteDialogOpen = true;
@@ -339,6 +361,14 @@ public partial class StudentsViewModel : ViewModelBase
     [RelayCommand]
     private void ConfirmDelete()
     {
+        if (!CanManageStudents)
+        {
+            IsDeleteDialogOpen = false;
+            StudentToDelete = null;
+            _notify("Chỉ tài khoản admin mới có quyền xóa học viên.", true);
+            return;
+        }
+
         if (StudentToDelete == null) return;
 
         var name = StudentToDelete.FullName;

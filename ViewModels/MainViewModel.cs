@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
@@ -23,6 +26,7 @@ public partial class MainViewModel : ViewModelBase
     public StudentsViewModel StudentsVM { get; }
     public RenewViewModel RenewVM { get; }
     public StatisticsViewModel StatisticsVM { get; }
+    public SettingsViewModel SettingsVM { get; }
 
     [ObservableProperty]
     public partial bool IsLoggedIn { get; set; }
@@ -51,6 +55,22 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsNavStatistics { get; set; }
 
+    [ObservableProperty]
+    public partial bool IsNavSettings { get; set; }
+
+    // Phân quyền tài khoản đăng nhập
+    [ObservableProperty]
+    public partial bool IsAdmin { get; set; }
+
+    [ObservableProperty]
+    public partial string CurrentUsername { get; set; } = "admin";
+
+    [ObservableProperty]
+    public partial string UserRoleLabel { get; set; } = "Quản trị viên";
+
+    [ObservableProperty]
+    public partial string UserInitials { get; set; } = "AD";
+
     // Inline notification banner
     [ObservableProperty]
     public partial bool HasNotification { get; set; }
@@ -78,7 +98,23 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
-        _studentService = new StudentService(new ExcelService());
+        SqliteDatabaseService database;
+        try
+        {
+            database = new SqliteDatabaseService(DatabaseStorageSettings.GetDatabaseFilePath());
+        }
+        catch
+        {
+            // Nếu thư mục cấu hình không truy cập được, quay về thư mục mặc định
+            database = new SqliteDatabaseService(
+                Path.Combine(DatabaseStorageSettings.DefaultFolder, DatabaseStorageSettings.DatabaseFileName));
+        }
+
+        _studentService = new StudentService(database);
+
+        // Lần đầu chuyển từ Excel sang SQLite: tự nhập dữ liệu từ file Excel cũ nếu có
+        if (database.WasNewlyCreated)
+            TryMigrateLegacyExcel();
 
         LoginVM = new LoginViewModel(OnLoginSucceeded);
         DashboardVM = new DashboardViewModel(
@@ -106,7 +142,55 @@ public partial class MainViewModel : ViewModelBase
             _studentService,
             openRenew: id => OpenRenewForStudent(id));
 
+        SettingsVM = new SettingsViewModel(
+            _studentService,
+            isAdmin: () => IsAdmin,
+            onDataChanged: RefreshAllPages,
+            notify: ShowNotification);
+
         CurrentPage = DashboardVM;
+    }
+
+    private void TryMigrateLegacyExcel()
+    {
+        var candidates = new List<string>();
+
+        try
+        {
+            string settingPath = DatabaseStorageSettings.LegacyExcelPathSetting;
+            if (File.Exists(settingPath))
+            {
+                string savedPath = File.ReadAllText(settingPath).Trim();
+                if (!string.IsNullOrWhiteSpace(savedPath))
+                    candidates.Add(savedPath);
+            }
+        }
+        catch
+        {
+            // Bỏ qua lỗi đọc cấu hình Excel cũ
+        }
+
+        candidates.Add(Path.Combine(DatabaseStorageSettings.DefaultFolder, "DSHV.xlsx"));
+
+        foreach (var path in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!File.Exists(path))
+                continue;
+
+            try
+            {
+                var imported = ExcelTransferService.ReadStudents(path);
+                if (imported.Count > 0)
+                {
+                    _studentService.ReplaceAllStudents(imported);
+                    break;
+                }
+            }
+            catch
+            {
+                // File Excel cũ lỗi hoặc không đúng định dạng: bỏ qua để app vẫn khởi động
+            }
+        }
     }
 
     partial void OnIsErrorNotificationChanged(bool value)
@@ -116,13 +200,30 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(NotificationForeground));
     }
 
-    private void OnLoginSucceeded()
+    private void OnLoginSucceeded(UserRole role, string username)
     {
+        bool isAdmin = role == UserRole.Admin;
+
+        CurrentUsername = username;
+        IsAdmin = isAdmin;
+        UserRoleLabel = isAdmin ? "Quản trị viên" : "Nhân viên";
+        UserInitials = BuildInitials(username);
+        StudentsVM.CanManageStudents = isAdmin;
+
         _studentService.Reload();
         RefreshAllPages();
         IsLoggedIn = true;
         Navigate("dashboard");
         DismissNotification();
+    }
+
+    private static string BuildInitials(string username)
+    {
+        var trimmed = username?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+            return "US";
+
+        return (trimmed.Length >= 2 ? trimmed[..2] : trimmed).ToUpperInvariant();
     }
 
     private void RefreshAllPages()
@@ -131,6 +232,7 @@ public partial class MainViewModel : ViewModelBase
         StudentsVM.Refresh();
         RenewVM.Refresh();
         StatisticsVM.Refresh();
+        SettingsVM.Refresh();
     }
 
     private void OpenRenewForStudent(Guid? studentId)
@@ -145,17 +247,24 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void Navigate(string pageKey)
     {
+        // Chỉ admin mới được vào trang cấu hình / dữ liệu
+        if (pageKey == "settings" && !IsAdmin)
+            pageKey = "dashboard";
+
         CurrentPageKey = pageKey;
         IsNavDashboard = pageKey == "dashboard";
         IsNavStudents = pageKey == "students";
         IsNavRenew = pageKey == "renew";
         IsNavStatistics = pageKey == "statistics";
+        IsNavSettings = pageKey == "settings";
 
         switch (pageKey)
         {
             case "students":
                 PageTitle = "Quản lý học viên";
-                PageSubtitle = "Thêm, sửa, xóa, tìm kiếm và theo dõi hạn tập";
+                PageSubtitle = IsAdmin
+                    ? "Thêm, sửa, xóa, tìm kiếm và theo dõi hạn tập"
+                    : "Xem danh sách, thêm học viên mới và theo dõi hạn tập";
                 StudentsVM.Refresh();
                 CurrentPage = StudentsVM;
                 break;
@@ -171,38 +280,18 @@ public partial class MainViewModel : ViewModelBase
                 StatisticsVM.Refresh();
                 CurrentPage = StatisticsVM;
                 break;
+            case "settings":
+                PageTitle = "Cấu hình & Dữ liệu";
+                PageSubtitle = "Quản lý nơi lưu CSDL SQLite, nhập và xuất dữ liệu Excel";
+                SettingsVM.Refresh();
+                CurrentPage = SettingsVM;
+                break;
             default:
                 PageTitle = "Tổng quan";
                 PageSubtitle = "Theo dõi tình trạng hội viên phòng gym hôm nay";
                 DashboardVM.Refresh();
                 CurrentPage = DashboardVM;
                 break;
-        }
-    }
-
-    [RelayCommand]
-    private void RefreshData()
-    {
-        _studentService.Reload();
-        RefreshAllPages();
-        ShowNotification("Đã tải lại dữ liệu từ file Excel.", false);
-    }
-
-    /// <summary>
-    /// Chuyển sang file Excel do người dùng chọn từ hộp thoại chọn file.
-    /// </summary>
-    public void ChangeExcelFile(string filePath)
-    {
-        try
-        {
-            _studentService.SwitchExcelFile(filePath);
-            ExcelService.SaveSelectedFilePath(filePath);
-            RefreshAllPages();
-            ShowNotification("Đã chuyển sang file Excel mới.", false);
-        }
-        catch (Exception ex)
-        {
-            ShowNotification($"Không thể mở file Excel: {ex.Message}", true);
         }
     }
 
@@ -261,6 +350,8 @@ public partial class MainViewModel : ViewModelBase
     private void Logout()
     {
         IsLoggedIn = false;
+        IsAdmin = false;
+        StudentsVM.CanManageStudents = false;
         LoginVM.Reset();
         DismissNotification();
     }

@@ -14,41 +14,54 @@ public record DashboardStats(
 
 public class StudentService
 {
-    private ExcelService? _excelService;
+    private SqliteDatabaseService _database;
     private readonly List<Student> _students = new();
 
-    public string DataFilePath => _excelService?.FilePath ?? string.Empty;
+    public string DatabaseFilePath => _database.FilePath;
 
     public StudentService()
-        : this(new ExcelService())
+        : this(new SqliteDatabaseService(DatabaseStorageSettings.GetDatabaseFilePath()))
     {
     }
 
-    public StudentService(ExcelService? excelService)
+    public StudentService(SqliteDatabaseService database)
     {
-        _excelService = excelService;
+        _database = database ?? throw new ArgumentNullException(nameof(database));
         Reload();
     }
 
     public void Reload()
     {
         _students.Clear();
-        if (_excelService != null)
-        {
-            _students.AddRange(_excelService.GetAllStudents());
-        }
+        _students.AddRange(_database.GetAllStudents());
     }
 
-    // Chuyển sang file Excel khác; chỉ đổi dữ liệu khi file hợp lệ và đọc được.
-    public void SwitchExcelFile(string filePath)
+    /// <summary>
+    /// Đổi CSDL đang dùng. Nếu migrateCurrentData = true, toàn bộ dữ liệu hiện tại
+    /// sẽ được ghi sang CSDL mới trước khi chuyển sang dùng CSDL đó.
+    /// </summary>
+    public void SwitchDatabase(SqliteDatabaseService newDatabase, bool migrateCurrentData = true)
     {
-        var excel = new ExcelService(filePath);
-        excel.EnsureValidWorkbook();
-        var students = excel.GetAllStudents();
+        ArgumentNullException.ThrowIfNull(newDatabase);
 
-        _excelService = excel;
+        if (migrateCurrentData)
+            newDatabase.ReplaceAll(_students);
+
+        _database = newDatabase;
+        Reload();
+    }
+
+    /// <summary>
+    /// Thay thế toàn bộ danh sách học viên (dùng cho nhập Excel).
+    /// </summary>
+    public void ReplaceAllStudents(IEnumerable<Student> students)
+    {
+        ArgumentNullException.ThrowIfNull(students);
+
+        var list = students.ToList();
+        _database.ReplaceAll(list);
         _students.Clear();
-        _students.AddRange(students);
+        _students.AddRange(list);
     }
 
     // Lấy toàn bộ học viên
@@ -82,7 +95,7 @@ public class StudentService
             throw new InvalidOperationException("Số điện thoại đã được đăng ký!");
         }
 
-        _excelService?.AddStudent(student);
+        _database.AddStudent(student);
         _students.Add(student);
     }
 
@@ -141,7 +154,7 @@ public class StudentService
             student.ExpiredDay,
             student.LastRegisterDate);
 
-        _excelService?.UpdateStudent(existing);
+        _database.UpdateStudent(existing);
     }
 
     // Gia hạn học viên theo số tháng
@@ -151,7 +164,7 @@ public class StudentService
             ?? throw new InvalidOperationException("Không tìm thấy học viên!");
 
         existing.Renew(months);
-        _excelService?.UpdateStudent(existing);
+        _database.UpdateStudent(existing);
         return existing;
     }
 
@@ -162,7 +175,7 @@ public class StudentService
             ?? throw new InvalidOperationException("Không tìm thấy học viên!");
 
         existing.RenewToDate(newExpiredDay);
-        _excelService?.UpdateStudent(existing);
+        _database.UpdateStudent(existing);
         return existing;
     }
 
@@ -173,7 +186,7 @@ public class StudentService
         if (student == null)
             return false;
 
-        _excelService?.DeleteStudent(id);
+        _database.DeleteStudent(id);
         _students.Remove(student);
         return true;
     }

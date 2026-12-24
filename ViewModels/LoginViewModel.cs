@@ -7,13 +7,13 @@ namespace GymManagement.ViewModels;
 
 public partial class LoginViewModel : ViewModelBase
 {
-    private readonly Action _onLoginSuccess;
+    private readonly Action<UserRole, string> _onLoginSuccess;
 
     [ObservableProperty]
     public partial string Username { get; set; } = "admin";
 
     [ObservableProperty]
-    public partial string Password { get; set; } = "gymtoan1996";
+    public partial string Password { get; set; } = "010605";
 
     [ObservableProperty]
     public partial string ErrorMessage { get; set; } = string.Empty;
@@ -26,7 +26,7 @@ public partial class LoginViewModel : ViewModelBase
 
     public char PasswordChar => ShowPassword ? '\0' : '•';
 
-    public LoginViewModel(Action onLoginSuccess)
+    public LoginViewModel(Action<UserRole, string> onLoginSuccess)
     {
         _onLoginSuccess = onLoginSuccess;
     }
@@ -55,14 +55,16 @@ public partial class LoginViewModel : ViewModelBase
             return;
         }
 
-        if (!AuthService.ValidateAdmin(Username, Password))
+        var role = AuthService.Authenticate(Username, Password);
+        if (role == null)
         {
             ShowError("Tên đăng nhập hoặc mật khẩu không chính xác.");
             return;
         }
 
+        var loggedInUser = Username.Trim();
         ClearError();
-        _onLoginSuccess();
+        _onLoginSuccess(role.Value, loggedInUser);
     }
 
     [RelayCommand]
@@ -74,7 +76,7 @@ public partial class LoginViewModel : ViewModelBase
     public void Reset()
     {
         Username = "admin";
-        Password = "gymtoan1996";
+        Password = "010605";
         ShowPassword = false;
         ClearError();
     }

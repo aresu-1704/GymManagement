@@ -1,0 +1,164 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GymManagement.ViewModels"
+             x:Class="GymManagement.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="22" Margin="0,0,12,16">
+
+                <!-- SECTION 1: CẤU HÌNH NƠI LƯU CSDL SQLITE -->
+                <Border Classes="card" Padding="24">
+                    <StackPanel Spacing="18">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="1. Nơi lưu CSDL SQLite" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Toàn bộ dữ liệu học viên được lưu trong file SQLite. Chỉ tài khoản admin mới có quyền xem và thay đổi cấu hình này."
+                                       Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="File CSDL hiện tại" Classes="label" />
+                            <TextBox Classes="input"
+                                     IsReadOnly="True"
+                                     Text="{Binding DatabaseFilePath, Mode=OneWay}"
+                                     FontSize="12.5" />
+                        </StackPanel>
+
+                        <Border Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
+                                CornerRadius="10" Padding="14,10" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="Số học viên trong CSDL:" FontSize="13" Foreground="#94A3B8" />
+                                <TextBlock Text="{Binding StudentCount}" FontSize="13" FontWeight="Bold" Foreground="#FCA5A5" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Thư mục lưu dữ liệu" Classes="label" />
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                <TextBox Grid.Column="0"
+                                         Classes="input"
+                                         Text="{Binding FolderInput}"
+                                         PlaceholderText="Ví dụ: D:\GymData"
+                                         Height="42" />
+                                <Button Grid.Column="1"
+                                        Classes="secondary"
+                                        Content="Lưu đường dẫn"
+                                        Height="42"
+                                        Command="{Binding ApplyFolderFromInputCommand}" />
+                                <Button Grid.Column="2"
+                                        Classes="primary"
+                                        Content="Chọn thư mục..."
+                                        Height="42"
+                                        Click="OnChooseFolderClick" />
+                            </Grid>
+                            <TextBlock Text="Khi đổi thư mục, ứng dụng tạo file GymManagement.db tại thư mục mới và chuyển toàn bộ dữ liệu hiện tại sang đó. Dữ liệu cũ không bị xóa."
+                                       Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Button Classes="ghost"
+                                    Content="Đặt lại thư mục mặc định"
+                                    Height="38"
+                                    Command="{Binding ResetDatabaseFolderCommand}" />
+                            <TextBlock Grid.Column="1"
+                                       VerticalAlignment="Center"
+                                       Classes="muted"
+                                       FontSize="11.5"
+                                       TextTrimming="CharacterEllipsis"
+                                       Text="{Binding DefaultDatabaseFolder, StringFormat={}Mặc định: {0}}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- SECTION 2: NHẬP / XUẤT EXCEL -->
+                <Border Classes="card" Padding="24">
+                    <StackPanel Spacing="18">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="2. Nhập / Xuất dữ liệu Excel" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Dùng Excel để sao lưu hoặc chuyển dữ liệu sang máy khác. Định dạng chuẩn dùng sheet DSHV với 6 cột: ID, Họ, Tên, Số điện thoại, Ngày hết hạn, Ngày đăng ký/gia hạn gần nhất."
+                                       Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Border Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
+                                CornerRadius="10" Padding="16,12">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Lưu ý khi nhập từ Excel" FontSize="13" FontWeight="SemiBold" Foreground="#FCA5A5" />
+                                <TextBlock Text="Nhập Excel sẽ thay thế toàn bộ học viên hiện có trong CSDL SQLite bằng dữ liệu trong file được chọn (có bước xác nhận trước khi ghi). File Excel chỉ dùng để nhập/xuất, không phải nơi lưu trữ chính."
+                                           FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="19" />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                            <Button Grid.Column="0"
+                                    Classes="secondary"
+                                    Height="46"
+                                    HorizontalAlignment="Stretch"
+                                    Click="OnImportExcelClick">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                    <TextBlock Text="Nhập từ Excel (.xlsx)" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Đọc file Excel và cập nhật CSDL SQLite" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Column="1"
+                                    Classes="primary"
+                                    Height="46"
+                                    HorizontalAlignment="Stretch"
+                                    Click="OnExportExcelClick">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                    <TextBlock Text="Xuất ra Excel (.xlsx)" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Lưu toàn bộ dữ liệu hiện tại ra file Excel" FontSize="11.5" Foreground="#FEE2E2" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <TextBlock FontSize="12.5" Foreground="#94A3B8">
+                            <Run Text="Hiện có " />
+                            <Run Text="{Binding StudentCount}" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <Run Text=" học viên sẵn sàng để xuất ra Excel." />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Hộp thoại xác nhận nhập Excel -->
+        <Border IsVisible="{Binding IsImportConfirmOpen}"
+                Background="#B3000000"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch">
+            <Border Classes="card"
+                    Width="500"
+                    Padding="28"
+                    BorderBrush="#7F1D1D"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="Xác nhận nhập dữ liệu từ Excel"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="#F8FAFC" />
+
+                    <TextBlock FontSize="13.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="21">
+                        <Run Text="File " />
+                        <Run Text="{Binding PendingImportFileName}" FontWeight="Bold" Foreground="#F8FAFC" />
+                        <Run Text=" có " />
+                        <Run Text="{Binding PendingImportCount}" FontWeight="Bold" Foreground="#FCA5A5" />
+                        <Run Text=" học viên. Nhập sẽ thay thế toàn bộ dữ liệu hiện tại trong CSDL SQLite." />
+                    </TextBlock>
+
+                    <Border Background="#301014" BorderBrush="#991B1B" BorderThickness="1" CornerRadius="9" Padding="12,10">
+                        <TextBlock Text="Hành động này không thể hoàn tác. Hãy xuất dữ liệu hiện tại ra Excel để sao lưu trước nếu cần."
+                                   FontSize="12.5" Foreground="#FCA5A5" TextWrapping="Wrap" />
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                        <Button Classes="ghost" Content="Hủy" Width="96" Command="{Binding CancelImportCommand}" />
+                        <Button Classes="primary" Content="Nhập và thay thế" Width="164" Command="{Binding ConfirmImportCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>

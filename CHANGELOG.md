@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.5.2] - 2026-12-25
 
 ### Sửa lỗi
 - Hỗ trợ module relay USB **HID** (không tạo cổng COM, ví dụ NOYITO/LCUS VID `5131` PID `2007`) bằng output report `[0x00, 0xA0, kênh, trạng thái, checksum]`; hỗ trợ thêm dòng USBRelay HID VID `16C0` PID `05DF` qua feature report.

@@ -42,6 +42,11 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
     private const string DefaultCloseCommandHex = "A0 01 00 A1";
     private const int DefaultBaudRate = 9600;
 
+    // Mạch relay USB CH340 cần thời gian ổn định sau khi mở cổng và cần được giữ cổng
+    // đủ lâu sau khi ghi để USB-serial truyền xong lệnh trước khi đóng cổng.
+    private const int OpenPortSettleDelayMs = 100;
+    private const int PostWriteDelayMs = 200;
+
     private static readonly JsonSerializerOptions ConfigJsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -204,9 +209,11 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
         port.Open();
         try
         {
+            Thread.Sleep(OpenPortSettleDelayMs);
             port.DiscardInBuffer();
             port.Write(command, 0, command.Length);
             port.BaseStream.Flush();
+            Thread.Sleep(PostWriteDelayMs);
         }
         finally
         {

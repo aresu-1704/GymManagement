@@ -204,12 +204,12 @@
                     </StackPanel>
                 </Border>
 
-                <!-- SECTION 5: CỔNG COM RELAY USB -->
+                <!-- SECTION 5: CỔNG COM & KÊNH RELAY USB -->
                 <Border Classes="card" Padding="24">
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="5. Cổng COM relay USB" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
-                            <TextBlock Text="Chọn đúng cổng COM kết nối module relay USB. Nếu chọn Tự động phát hiện, ứng dụng sẽ tự tìm cổng serial USB của relay."
+                            <TextBlock Text="5. Cổng COM &amp; kênh relay USB" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Chọn đúng cổng COM và kênh relay (Kênh 1 hoặc Kênh 2) kết nối với cửa. Nếu chọn Tự động phát hiện, ứng dụng sẽ tự tìm cổng serial USB của relay."
                                        Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
 
@@ -229,6 +229,22 @@
                                         Command="{Binding RefreshRelayPortsCommand}" />
                             </Grid>
                             <TextBlock Text="{Binding RelayPortStatusText}"
+                                       Classes="muted"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Kênh relay" Classes="label" />
+                            <ComboBox Classes="input"
+                                      HorizontalAlignment="Left"
+                                      Width="180"
+                                      Height="42"
+                                      SelectedIndex="{Binding SelectedRelayChannelIndex, Mode=TwoWay}">
+                                <ComboBoxItem Content="Kênh 1" />
+                                <ComboBoxItem Content="Kênh 2" />
+                            </ComboBox>
+                            <TextBlock Text="Chọn Kênh 1 hoặc Kênh 2 tương ứng với vị trí cặp tiếp điểm COM/NO đang đấu vào cửa. Module 1 relay dùng Kênh 1."
                                        Classes="muted"
                                        FontSize="11.5"
                                        TextWrapping="Wrap" />

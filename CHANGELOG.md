@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Sửa lỗi
+- Hỗ trợ chọn **Kênh 1 / Kênh 2** cho module relay USB 2 kênh và gửi đúng lệnh theo kênh đã chọn (Kênh 2: `A0 02 01 A3` mở, `A0 02 00 A2` đóng); lựa chọn được lưu vào `relay_config.json`.
+- Chờ cổng serial ổn định sau khi mở và chờ truyền xong lệnh trước khi đóng cổng, tránh lệnh bị mất trên mạch relay USB CH340.
+
 ## [1.5.1] - 2026-12-25
 
 ### Sửa lỗi

@@ -30,16 +30,24 @@ public interface IRelayPortConfigurable
 }
 
 /// <summary>
+/// Cho phép đổi kênh relay trên module nhiều kênh khi ứng dụng đang chạy.
+/// </summary>
+public interface IRelayChannelConfigurable
+{
+    void ApplyConfiguredChannel(int channel);
+}
+
+/// <summary>
 /// Module điều khiển relay USB dạng cổng serial (ví dụ mạch relay USB CH340).
 /// Cấu hình tùy chọn nằm tại %LOCALAPPDATA%\GymManagement\relay_config.json:
-/// { "port": "COM3", "baudRate": 9600, "openCommandHex": "A0 01 01 A2", "closeCommandHex": "A0 01 00 A1" }
+/// { "port": "COM3", "channel": 2, "baudRate": 9600, "openCommandHex": "A0 01 01 A2", "closeCommandHex": "A0 01 00 A1" }
 /// Nếu bỏ trống "port" (hoặc "auto"), module sẽ tự tìm cổng serial USB.
+/// "channel" mặc định là 1; module 2 relay dùng kênh 1 hoặc 2.
 /// </summary>
-public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigurable
+public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigurable, IRelayChannelConfigurable
 {
     private const string ConfigFileName = "relay_config.json";
-    private const string DefaultOpenCommandHex = "A0 01 01 A2";
-    private const string DefaultCloseCommandHex = "A0 01 00 A1";
+    public const int DefaultChannel = 1;
     private const int DefaultBaudRate = 9600;
 
     // Mạch relay USB CH340 cần thời gian ổn định sau khi mở cổng và cần được giữ cổng
@@ -56,14 +64,18 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
     };
 
     private volatile string _configuredPort;
+    private volatile int _configuredChannel;
     private readonly int _baudRate;
-    private readonly byte[] _openCommand;
-    private readonly byte[] _closeCommand;
+    private volatile byte[] _openCommand;
+    private volatile byte[] _closeCommand;
+    private bool _hasCustomOpenCommand;
+    private bool _hasCustomCloseCommand;
     private readonly string _configError = string.Empty;
 
     private sealed class RelayConfigFile
     {
         public string? Port { get; set; }
+        public int? Channel { get; set; }
         public int? BaudRate { get; set; }
         public string? OpenCommandHex { get; set; }
         public string? CloseCommandHex { get; set; }
@@ -72,9 +84,10 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
     public UsbSerialRelayTransport()
     {
         _configuredPort = string.Empty;
+        _configuredChannel = DefaultChannel;
         _baudRate = DefaultBaudRate;
-        _openCommand = ParseHex(DefaultOpenCommandHex, "openCommandHex");
-        _closeCommand = ParseHex(DefaultCloseCommandHex, "closeCommandHex");
+        _openCommand = BuildStandardCommand(DefaultChannel, true);
+        _closeCommand = BuildStandardCommand(DefaultChannel, false);
 
         try
         {
@@ -90,15 +103,22 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
                 return;
 
             _configuredPort = NormalizePort(config.Port);
+            _configuredChannel = NormalizeChannel(config.Channel ?? DefaultChannel);
 
             if (config.BaudRate is > 0)
                 _baudRate = config.BaudRate.Value;
 
-            if (!string.IsNullOrWhiteSpace(config.OpenCommandHex))
-                _openCommand = ParseHex(config.OpenCommandHex, "openCommandHex");
+            _hasCustomOpenCommand = !string.IsNullOrWhiteSpace(config.OpenCommandHex);
+            if (_hasCustomOpenCommand)
+                _openCommand = ParseHex(config.OpenCommandHex!, "openCommandHex");
+            else
+                _openCommand = BuildStandardCommand(_configuredChannel, true);
 
-            if (!string.IsNullOrWhiteSpace(config.CloseCommandHex))
-                _closeCommand = ParseHex(config.CloseCommandHex, "closeCommandHex");
+            _hasCustomCloseCommand = !string.IsNullOrWhiteSpace(config.CloseCommandHex);
+            if (_hasCustomCloseCommand)
+                _closeCommand = ParseHex(config.CloseCommandHex!, "closeCommandHex");
+            else
+                _closeCommand = BuildStandardCommand(_configuredChannel, false);
         }
         catch (Exception ex)
         {
@@ -108,9 +128,20 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
 
     public string? ConfiguredPort => string.IsNullOrWhiteSpace(_configuredPort) ? null : _configuredPort;
 
+    public int ConfiguredChannel => _configuredChannel;
+
     public void ApplyConfiguredPort(string? portName)
     {
         _configuredPort = NormalizePort(portName);
+    }
+
+    public void ApplyConfiguredChannel(int channel)
+    {
+        _configuredChannel = NormalizeChannel(channel);
+        if (!_hasCustomOpenCommand)
+            _openCommand = BuildStandardCommand(_configuredChannel, true);
+        if (!_hasCustomCloseCommand)
+            _closeCommand = BuildStandardCommand(_configuredChannel, false);
     }
 
     public static string[] GetAvailablePortNames()
@@ -150,6 +181,25 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
         }
     }
 
+    public static int ReadConfiguredChannel()
+    {
+        try
+        {
+            string configPath = Path.Combine(DatabaseStorageSettings.AppDataDirectory, ConfigFileName);
+            if (!File.Exists(configPath))
+                return DefaultChannel;
+
+            var config = JsonSerializer.Deserialize<RelayConfigFile>(
+                File.ReadAllText(configPath),
+                ConfigJsonOptions);
+            return NormalizeChannel(config?.Channel ?? DefaultChannel);
+        }
+        catch
+        {
+            return DefaultChannel;
+        }
+    }
+
     public static void SaveConfiguredPort(string? portName)
     {
         string configPath = Path.Combine(DatabaseStorageSettings.AppDataDirectory, ConfigFileName);
@@ -177,6 +227,32 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
         File.WriteAllText(configPath, JsonSerializer.Serialize(config, ConfigJsonOptions));
     }
 
+    public static void SaveConfiguredChannel(int channel)
+    {
+        string configPath = Path.Combine(DatabaseStorageSettings.AppDataDirectory, ConfigFileName);
+        RelayConfigFile config;
+
+        if (File.Exists(configPath))
+        {
+            config = JsonSerializer.Deserialize<RelayConfigFile>(
+                File.ReadAllText(configPath),
+                ConfigJsonOptions)
+                ?? throw new InvalidOperationException("File cấu hình relay không hợp lệ.");
+        }
+        else
+        {
+            config = new RelayConfigFile();
+        }
+
+        config.Channel = NormalizeChannel(channel);
+
+        string? directory = Path.GetDirectoryName(configPath);
+        if (!string.IsNullOrWhiteSpace(directory))
+            Directory.CreateDirectory(directory);
+
+        File.WriteAllText(configPath, JsonSerializer.Serialize(config, ConfigJsonOptions));
+    }
+
     private static string NormalizePort(string? portName)
     {
         if (string.IsNullOrWhiteSpace(portName))
@@ -187,6 +263,17 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
             return string.Empty;
 
         return trimmed;
+    }
+
+    private static int NormalizeChannel(int channel)
+        => channel == 2 ? 2 : 1;
+
+    private static byte[] BuildStandardCommand(int channel, bool open)
+    {
+        byte channelByte = (byte)NormalizeChannel(channel);
+        byte stateByte = open ? (byte)0x01 : (byte)0x00;
+        byte checksum = (byte)(0xA0 + channelByte + stateByte);
+        return new[] { (byte)0xA0, channelByte, stateByte, checksum };
     }
 
     public void SetOpen(bool open)
@@ -356,6 +443,8 @@ public sealed class RelayService : IDisposable
 
     public string? ConfiguredPort => UsbSerialRelayTransport.ReadConfiguredPort();
 
+    public int ConfiguredChannel => UsbSerialRelayTransport.ReadConfiguredChannel();
+
     public string[] GetAvailablePorts() => UsbSerialRelayTransport.GetAvailablePortNames();
 
     public void SetConfiguredPort(string? portName)
@@ -363,6 +452,13 @@ public sealed class RelayService : IDisposable
         UsbSerialRelayTransport.SaveConfiguredPort(portName);
         if (_transport is IRelayPortConfigurable configurable)
             configurable.ApplyConfiguredPort(portName);
+    }
+
+    public void SetConfiguredChannel(int channel)
+    {
+        UsbSerialRelayTransport.SaveConfiguredChannel(channel);
+        if (_transport is IRelayChannelConfigurable configurable)
+            configurable.ApplyConfiguredChannel(channel);
     }
 
     /// <summary>

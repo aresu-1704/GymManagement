@@ -22,6 +22,7 @@ public partial class SettingsViewModel : ViewModelBase
     private List<Student> _pendingImportStudents = new();
     private bool _suppressStartupToggle;
     private bool _suppressRelayPortChange;
+    private bool _suppressRelayChannelChange;
 
     public const string AutoRelayPortOption = "Tự động phát hiện";
 
@@ -80,6 +81,10 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string SelectedRelayPort { get; set; } = AutoRelayPortOption;
+
+    // Chỉ số kênh relay trên ComboBox: 0 = Kênh 1, 1 = Kênh 2
+    [ObservableProperty]
+    public partial int SelectedRelayChannelIndex { get; set; }
 
     [ObservableProperty]
     public partial string RelayPortStatusText { get; set; } = string.Empty;
@@ -215,12 +220,16 @@ public partial class SettingsViewModel : ViewModelBase
     private string? GetConfiguredRelayPort()
         => _relayService?.ConfiguredPort ?? UsbSerialRelayTransport.ReadConfiguredPort();
 
+    private int GetConfiguredRelayChannel()
+        => _relayService?.ConfiguredChannel ?? UsbSerialRelayTransport.ReadConfiguredChannel();
+
     private string[] GetAvailableRelayPorts()
         => _relayService?.GetAvailablePorts() ?? UsbSerialRelayTransport.GetAvailablePortNames();
 
     public void RefreshRelayPortState()
     {
         string? configuredPort = GetConfiguredRelayPort();
+        int configuredChannel = GetConfiguredRelayChannel();
         string[] availablePorts = GetAvailableRelayPorts();
 
         _suppressRelayPortChange = true;
@@ -246,24 +255,64 @@ public partial class SettingsViewModel : ViewModelBase
             _suppressRelayPortChange = false;
         }
 
-        UpdateRelayPortStatusText(configuredPort, availablePorts.Length);
+        _suppressRelayChannelChange = true;
+        try
+        {
+            SelectedRelayChannelIndex = configuredChannel == 2 ? 1 : 0;
+        }
+        finally
+        {
+            _suppressRelayChannelChange = false;
+        }
+
+        UpdateRelayPortStatusText(configuredPort, configuredChannel, availablePorts.Length);
     }
 
-    private void UpdateRelayPortStatusText(string? configuredPort, int availablePortCount)
+    private void UpdateRelayPortStatusText(string? configuredPort, int configuredChannel, int availablePortCount)
     {
         if (!string.IsNullOrWhiteSpace(configuredPort))
         {
             bool isAvailable = GetAvailableRelayPorts()
                 .Any(p => string.Equals(p, configuredPort, StringComparison.OrdinalIgnoreCase));
             RelayPortStatusText = isAvailable
-                ? $"Đang dùng cổng {configuredPort} cho relay USB."
-                : $"Đang cấu hình cổng {configuredPort} cho relay USB (hiện chưa thấy cổng này được kết nối).";
+                ? $"Đang dùng cổng {configuredPort}, Kênh {configuredChannel} cho relay USB."
+                : $"Đang cấu hình cổng {configuredPort}, Kênh {configuredChannel} cho relay USB (hiện chưa thấy cổng này được kết nối).";
             return;
         }
 
         RelayPortStatusText = availablePortCount > 0
-            ? $"Đang tự động phát hiện cổng USB relay ({availablePortCount} cổng COM khả dụng)."
-            : "Đang tự động phát hiện cổng USB relay (hiện không thấy cổng COM nào).";
+            ? $"Đang tự động phát hiện cổng USB relay, Kênh {configuredChannel} ({availablePortCount} cổng COM khả dụng)."
+            : $"Đang tự động phát hiện cổng USB relay, Kênh {configuredChannel} (hiện không thấy cổng COM nào).";
+    }
+
+    partial void OnSelectedRelayChannelIndexChanged(int value)
+    {
+        if (_suppressRelayChannelChange)
+            return;
+
+        if (!_isAdmin())
+        {
+            RefreshRelayPortState();
+            _notify("Chỉ tài khoản admin mới có quyền chọn kênh relay.", true);
+            return;
+        }
+
+        int channel = value == 1 ? 2 : 1;
+        try
+        {
+            if (_relayService != null)
+                _relayService.SetConfiguredChannel(channel);
+            else
+                UsbSerialRelayTransport.SaveConfiguredChannel(channel);
+
+            RefreshRelayPortState();
+            _notify($"Đã chọn Kênh {channel} cho relay USB.", false);
+        }
+        catch (Exception ex)
+        {
+            RefreshRelayPortState();
+            _notify($"Không thể lưu kênh relay: {ex.Message}", true);
+        }
     }
 
     partial void OnSelectedRelayPortChanged(string value)

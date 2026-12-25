@@ -94,8 +94,7 @@ public partial class RenewViewModel : ViewModelBase
         HasSelectedStudent = value != null;
         if (value != null)
         {
-            var baseDate = value.ExpiredDay < DateTime.Today ? DateTime.Today : value.ExpiredDay;
-            SpecificDate = new DateTimeOffset(baseDate.AddMonths(1));
+            SpecificDate = new DateTimeOffset(value.Model.CalculateRenewedExpiredDay(1));
         }
         UpdatePreview();
     }
@@ -215,11 +214,17 @@ public partial class RenewViewModel : ViewModelBase
             months = 1;
         }
 
+        int bonusMonths = Models.Student.GetBonusMonths(months);
+        int totalMonths = Models.Student.GetTotalMonthsWithBonus(months);
+        string packageText = bonusMonths > 0
+            ? $"{months} tháng + tặng {bonusMonths} tháng = {totalMonths} tháng"
+            : $"{totalMonths} tháng";
+        var renewalStartDate = student.CalculateRenewalStartDate();
         var newDate = student.CalculateRenewedExpiredDay(months);
         PreviewNewExpiredText = newDate.ToString("dd/MM/yyyy");
         PreviewNote = isOverdue
-            ? $"Học viên đã quá hạn {SelectedStudent.OverdueDays} ngày nên cộng {months} tháng tính từ hôm nay ({DateTime.Today:dd/MM/yyyy})."
-            : $"Cộng thêm {months} tháng tính từ ngày hết hạn hiện tại ({student.ExpiredDay:dd/MM/yyyy}).";
+            ? $"Học viên đã quá hạn {SelectedStudent.OverdueDays} ngày nên tính {packageText} từ hôm nay ({DateTime.Today:dd/MM/yyyy})."
+            : $"Bắt đầu từ {renewalStartDate:dd/MM/yyyy} (sau ngày hết hạn {student.ExpiredDay:dd/MM/yyyy}), gia hạn {packageText}.";
         CanConfirm = true;
     }
 

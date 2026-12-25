@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Tính năng mới
+- Gia hạn học viên bắt đầu từ ngày sau ngày hết hạn hiện tại (ví dụ hết hạn 22/12, gia hạn 1 tháng bắt đầu 23/12 và kết thúc 23/1); học viên đã quá hạn vẫn tính từ hôm nay.
+- Áp dụng khuyến mãi khi gia hạn và thêm học viên mới theo gói: 3 tháng tặng 1 tháng, 6 tháng tặng 3 tháng, 12 tháng tặng 6 tháng.
 - Thêm module điều khiển relay USB riêng (`RelayService`): mặc định giao tiếp cổng serial USB (có thể tùy chỉnh cổng/baud/lệnh hex qua `relay_config.json`).
 - API xác minh học viên: khi trả về `true`, tự động mở relay cửa trước khi phản hồi và đóng relay sau 3 giây kể từ khi gửi xong response.
 - Sidebar trái hiển thị trạng thái cửa theo relay (đèn đỏ **Đang đóng**, đèn xanh **Đang mở**) phía trên thông tin tài khoản và nút Đăng xuất.

@@ -161,7 +161,8 @@ public partial class StudentsViewModel : ViewModelBase
         }
 
         var startDate = FormLastRegisterDate.Value.Date;
-        FormExpiredDay = new DateTimeOffset(startDate.AddMonths(SelectedPackageMonths));
+        FormExpiredDay = new DateTimeOffset(
+            startDate.AddMonths(Student.GetTotalMonthsWithBonus(SelectedPackageMonths)));
     }
 
     [RelayCommand]

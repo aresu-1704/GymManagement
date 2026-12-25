@@ -93,16 +93,44 @@ public class Student
         LastRegisterDate = lastRegisterDate.Date;
     }
 
+    /// <summary>
+    /// Số tháng khuyến mãi theo gói: 3 tháng tặng 1 tháng, 6 tháng tặng 3 tháng, 12 tháng tặng 6 tháng.
+    /// </summary>
+    public static int GetBonusMonths(int months)
+    {
+        return months switch
+        {
+            3 => 1,
+            6 => 3,
+            12 => 6,
+            _ => 0
+        };
+    }
+
+    public static int GetTotalMonthsWithBonus(int months)
+    {
+        return months + GetBonusMonths(months);
+    }
+
+    /// <summary>
+    /// Ngày bắt đầu kỳ hạn mới khi gia hạn: bắt đầu từ ngày sau ngày hết hạn hiện tại.
+    /// Học viên đã quá hạn thì tính từ hôm nay như trước đây.
+    /// </summary>
+    public DateTime CalculateRenewalStartDate(DateTime? referenceDate = null)
+    {
+        DateTime today = (referenceDate ?? DateTime.Today).Date;
+        return ExpiredDay.Date < today
+            ? today
+            : ExpiredDay.Date.AddDays(1);
+    }
+
     public DateTime CalculateRenewedExpiredDay(int months)
     {
         if (months <= 0)
             throw new ArgumentException("Số tháng gia hạn phải lớn hơn 0.");
 
-        DateTime baseDate = ExpiredDay.Date < DateTime.Today
-            ? DateTime.Today
-            : ExpiredDay.Date;
-
-        return baseDate.AddMonths(months).Date;
+        DateTime startDate = CalculateRenewalStartDate();
+        return startDate.AddMonths(GetTotalMonthsWithBonus(months)).Date;
     }
 
     public void Renew(int months)

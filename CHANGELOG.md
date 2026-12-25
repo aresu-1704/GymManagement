@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Tính năng mới
+- Thêm mục **5. Cổng COM relay USB** trong Cấu hình & Dữ liệu để chọn cổng COM kết nối relay (hoặc tự động phát hiện) và làm mới danh sách cổng COM. Lựa chọn được lưu vào `relay_config.json` và áp dụng ngay cho relay USB/API xác minh.
+
 ## [1.4.0] - 2026-12-25
 
 ### Tính năng mới

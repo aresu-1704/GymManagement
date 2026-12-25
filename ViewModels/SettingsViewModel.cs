@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymManagement.Models;
@@ -15,9 +17,13 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly Action _onDataChanged;
     private readonly Action<string, bool> _notify;
     private readonly AuthApiService? _apiService;
+    private readonly RelayService? _relayService;
 
     private List<Student> _pendingImportStudents = new();
     private bool _suppressStartupToggle;
+    private bool _suppressRelayPortChange;
+
+    public const string AutoRelayPortOption = "Tự động phát hiện";
 
     [ObservableProperty]
     public partial string DatabaseFolder { get; set; } = string.Empty;
@@ -69,18 +75,29 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     public partial string ApiRequestExample { get; set; } = string.Empty;
 
+    // Cấu hình cổng COM cho relay USB
+    public ObservableCollection<string> RelayPortOptions { get; } = new();
+
+    [ObservableProperty]
+    public partial string SelectedRelayPort { get; set; } = AutoRelayPortOption;
+
+    [ObservableProperty]
+    public partial string RelayPortStatusText { get; set; } = string.Empty;
+
     public SettingsViewModel(
         StudentService studentService,
         Func<bool> isAdmin,
         Action onDataChanged,
         Action<string, bool> notify,
-        AuthApiService? apiService = null)
+        AuthApiService? apiService = null,
+        RelayService? relayService = null)
     {
         _studentService = studentService;
         _isAdmin = isAdmin;
         _onDataChanged = onDataChanged;
         _notify = notify;
         _apiService = apiService;
+        _relayService = relayService;
         Refresh();
     }
 
@@ -94,6 +111,7 @@ public partial class SettingsViewModel : ViewModelBase
         CancelImport();
         RefreshStartupState();
         RefreshApiState();
+        RefreshRelayPortState();
     }
 
     public void RefreshApiState()
@@ -192,6 +210,102 @@ public partial class SettingsViewModel : ViewModelBase
     public void NotifyApiUrlCopied()
     {
         _notify("Đã sao chép địa chỉ API vào bộ nhớ tạm.", false);
+    }
+
+    private string? GetConfiguredRelayPort()
+        => _relayService?.ConfiguredPort ?? UsbSerialRelayTransport.ReadConfiguredPort();
+
+    private string[] GetAvailableRelayPorts()
+        => _relayService?.GetAvailablePorts() ?? UsbSerialRelayTransport.GetAvailablePortNames();
+
+    public void RefreshRelayPortState()
+    {
+        string? configuredPort = GetConfiguredRelayPort();
+        string[] availablePorts = GetAvailableRelayPorts();
+
+        _suppressRelayPortChange = true;
+        try
+        {
+            RelayPortOptions.Clear();
+            RelayPortOptions.Add(AutoRelayPortOption);
+            foreach (string port in availablePorts)
+                RelayPortOptions.Add(port);
+
+            if (!string.IsNullOrWhiteSpace(configuredPort) &&
+                !RelayPortOptions.Any(p => string.Equals(p, configuredPort, StringComparison.OrdinalIgnoreCase)))
+            {
+                RelayPortOptions.Add(configuredPort);
+            }
+
+            SelectedRelayPort = string.IsNullOrWhiteSpace(configuredPort)
+                ? AutoRelayPortOption
+                : RelayPortOptions.First(p => string.Equals(p, configuredPort, StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            _suppressRelayPortChange = false;
+        }
+
+        UpdateRelayPortStatusText(configuredPort, availablePorts.Length);
+    }
+
+    private void UpdateRelayPortStatusText(string? configuredPort, int availablePortCount)
+    {
+        if (!string.IsNullOrWhiteSpace(configuredPort))
+        {
+            bool isAvailable = GetAvailableRelayPorts()
+                .Any(p => string.Equals(p, configuredPort, StringComparison.OrdinalIgnoreCase));
+            RelayPortStatusText = isAvailable
+                ? $"Đang dùng cổng {configuredPort} cho relay USB."
+                : $"Đang cấu hình cổng {configuredPort} cho relay USB (hiện chưa thấy cổng này được kết nối).";
+            return;
+        }
+
+        RelayPortStatusText = availablePortCount > 0
+            ? $"Đang tự động phát hiện cổng USB relay ({availablePortCount} cổng COM khả dụng)."
+            : "Đang tự động phát hiện cổng USB relay (hiện không thấy cổng COM nào).";
+    }
+
+    partial void OnSelectedRelayPortChanged(string value)
+    {
+        if (_suppressRelayPortChange || string.IsNullOrWhiteSpace(value))
+            return;
+
+        if (!_isAdmin())
+        {
+            RefreshRelayPortState();
+            _notify("Chỉ tài khoản admin mới có quyền chọn cổng COM cho relay.", true);
+            return;
+        }
+
+        string? portName = string.Equals(value, AutoRelayPortOption, StringComparison.Ordinal)
+            ? null
+            : value.Trim();
+
+        try
+        {
+            if (_relayService != null)
+                _relayService.SetConfiguredPort(portName);
+            else
+                UsbSerialRelayTransport.SaveConfiguredPort(portName);
+
+            RefreshRelayPortState();
+            _notify(portName == null
+                ? "Đã chuyển relay sang tự động phát hiện cổng COM USB."
+                : $"Đã chọn cổng {portName} cho relay USB.", false);
+        }
+        catch (Exception ex)
+        {
+            RefreshRelayPortState();
+            _notify($"Không thể lưu cổng COM relay: {ex.Message}", true);
+        }
+    }
+
+    [RelayCommand]
+    private void RefreshRelayPorts()
+    {
+        RefreshRelayPortState();
+        _notify("Đã làm mới danh sách cổng COM.", false);
     }
 
     [RelayCommand]

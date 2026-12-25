@@ -119,7 +119,7 @@ GET http://127.0.0.1:5088/api/health
 ## Ghi chú vận hành
 
 - API đọc dữ liệu SQLite mới nhất tại mỗi lần gọi nên phản ánh ngay thay đổi thêm/sửa/xóa/gia hạn hoặc đổi thư mục lưu CSDL.
-- Relay USB được điều khiển qua cổng serial (mặc định `9600 8N1`, lệnh hex mở `A0 01 01 A2`, đóng `A0 01 00 A1`). Module tự tìm cổng serial USB trên Windows; nếu có nhiều cổng hoặc module dùng lệnh khác, tạo file cấu hình tùy chọn `%LOCALAPPDATA%\GymManagement\relay_config.json`:
+- Relay USB được điều khiển qua cổng serial (mặc định `9600 8N1`, lệnh hex mở `A0 01 01 A2`, đóng `A0 01 00 A1`). Có thể chọn cổng COM (hoặc **Tự động phát hiện**) và làm mới danh sách cổng tại **Cấu hình & Dữ liệu → 5. Cổng COM relay USB**; lựa chọn được lưu vào `relay_config.json` và áp dụng ngay. Module cũng tự tìm cổng serial USB trên Windows; nếu có nhiều cổng hoặc module dùng lệnh khác, tạo file cấu hình tùy chọn `%LOCALAPPDATA%\GymManagement\relay_config.json`:
   ```json
   {
     "port": "COM3",

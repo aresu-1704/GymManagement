@@ -178,7 +178,8 @@ public partial class MainViewModel : ViewModelBase
             isAdmin: () => IsAdmin,
             onDataChanged: RefreshAllPages,
             notify: ShowNotification,
-            apiService: authApiService);
+            apiService: authApiService,
+            relayService: _relayService);
 
         IsDoorOpen = _relayService.IsOpen;
         CurrentPage = DashboardVM;

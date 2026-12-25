@@ -5,6 +5,7 @@ using System.IO.Ports;
 using System.Linq;
 using System.Runtime.Versioning;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
@@ -21,19 +22,35 @@ public interface IRelayTransport : IDisposable
 }
 
 /// <summary>
+/// Cho phép đổi cổng COM của transport khi ứng dụng đang chạy.
+/// </summary>
+public interface IRelayPortConfigurable
+{
+    void ApplyConfiguredPort(string? portName);
+}
+
+/// <summary>
 /// Module điều khiển relay USB dạng cổng serial (ví dụ mạch relay USB CH340).
 /// Cấu hình tùy chọn nằm tại %LOCALAPPDATA%\GymManagement\relay_config.json:
 /// { "port": "COM3", "baudRate": 9600, "openCommandHex": "A0 01 01 A2", "closeCommandHex": "A0 01 00 A1" }
 /// Nếu bỏ trống "port" (hoặc "auto"), module sẽ tự tìm cổng serial USB.
 /// </summary>
-public sealed class UsbSerialRelayTransport : IRelayTransport
+public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigurable
 {
     private const string ConfigFileName = "relay_config.json";
     private const string DefaultOpenCommandHex = "A0 01 01 A2";
     private const string DefaultCloseCommandHex = "A0 01 00 A1";
     private const int DefaultBaudRate = 9600;
 
-    private readonly string _configuredPort;
+    private static readonly JsonSerializerOptions ConfigJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    private volatile string _configuredPort;
     private readonly int _baudRate;
     private readonly byte[] _openCommand;
     private readonly byte[] _closeCommand;
@@ -62,16 +79,12 @@ public sealed class UsbSerialRelayTransport : IRelayTransport
 
             var config = JsonSerializer.Deserialize<RelayConfigFile>(
                 File.ReadAllText(configPath),
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                ConfigJsonOptions);
 
             if (config == null)
                 return;
 
-            if (!string.IsNullOrWhiteSpace(config.Port) &&
-                !string.Equals(config.Port.Trim(), "auto", StringComparison.OrdinalIgnoreCase))
-            {
-                _configuredPort = config.Port.Trim();
-            }
+            _configuredPort = NormalizePort(config.Port);
 
             if (config.BaudRate is > 0)
                 _baudRate = config.BaudRate.Value;
@@ -86,6 +99,89 @@ public sealed class UsbSerialRelayTransport : IRelayTransport
         {
             _configError = $"Cấu hình relay không hợp lệ ({ConfigFileName}): {ex.Message}";
         }
+    }
+
+    public string? ConfiguredPort => string.IsNullOrWhiteSpace(_configuredPort) ? null : _configuredPort;
+
+    public void ApplyConfiguredPort(string? portName)
+    {
+        _configuredPort = NormalizePort(portName);
+    }
+
+    public static string[] GetAvailablePortNames()
+    {
+        try
+        {
+            return SerialPort.GetPortNames()
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Select(p => p.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
+    public static string? ReadConfiguredPort()
+    {
+        try
+        {
+            string configPath = Path.Combine(DatabaseStorageSettings.AppDataDirectory, ConfigFileName);
+            if (!File.Exists(configPath))
+                return null;
+
+            var config = JsonSerializer.Deserialize<RelayConfigFile>(
+                File.ReadAllText(configPath),
+                ConfigJsonOptions);
+            string normalized = NormalizePort(config?.Port);
+            return normalized.Length == 0 ? null : normalized;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static void SaveConfiguredPort(string? portName)
+    {
+        string configPath = Path.Combine(DatabaseStorageSettings.AppDataDirectory, ConfigFileName);
+        RelayConfigFile config;
+
+        if (File.Exists(configPath))
+        {
+            config = JsonSerializer.Deserialize<RelayConfigFile>(
+                File.ReadAllText(configPath),
+                ConfigJsonOptions)
+                ?? throw new InvalidOperationException("File cấu hình relay không hợp lệ.");
+        }
+        else
+        {
+            config = new RelayConfigFile();
+        }
+
+        string normalized = NormalizePort(portName);
+        config.Port = normalized.Length == 0 ? null : normalized;
+
+        string? directory = Path.GetDirectoryName(configPath);
+        if (!string.IsNullOrWhiteSpace(directory))
+            Directory.CreateDirectory(directory);
+
+        File.WriteAllText(configPath, JsonSerializer.Serialize(config, ConfigJsonOptions));
+    }
+
+    private static string NormalizePort(string? portName)
+    {
+        if (string.IsNullOrWhiteSpace(portName))
+            return string.Empty;
+
+        string trimmed = portName.Trim();
+        if (string.Equals(trimmed, "auto", StringComparison.OrdinalIgnoreCase))
+            return string.Empty;
+
+        return trimmed;
     }
 
     public void SetOpen(bool open)
@@ -136,7 +232,7 @@ public sealed class UsbSerialRelayTransport : IRelayTransport
             .ToArray();
 
         if (available.Length == 0)
-            throw new InvalidOperationException("Không tìm thấy cổng serial USB của relay. Hãy cắm relay và kiểm tra relay_config.json.");
+            throw new InvalidOperationException("Không tìm thấy cổng serial USB của relay. Hãy cắm relay và chọn cổng COM trong Cấu hình & Dữ liệu.");
 
         if (OperatingSystem.IsWindows())
         {
@@ -160,7 +256,7 @@ public sealed class UsbSerialRelayTransport : IRelayTransport
             return available[0];
 
         throw new InvalidOperationException(
-            "Không xác định được cổng USB relay. Hãy đặt \"port\" trong relay_config.json (ví dụ \"COM3\").");
+            "Không xác định được cổng USB relay. Hãy chọn cổng COM trong Cấu hình & Dữ liệu.");
     }
 
     private static bool IsLikelyUsbSerialPortName(string portName)
@@ -249,6 +345,17 @@ public sealed class RelayService : IDisposable
     public RelayService(IRelayTransport transport)
     {
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+    }
+
+    public string? ConfiguredPort => UsbSerialRelayTransport.ReadConfiguredPort();
+
+    public string[] GetAvailablePorts() => UsbSerialRelayTransport.GetAvailablePortNames();
+
+    public void SetConfiguredPort(string? portName)
+    {
+        UsbSerialRelayTransport.SaveConfiguredPort(portName);
+        if (_transport is IRelayPortConfigurable configurable)
+            configurable.ApplyConfiguredPort(portName);
     }
 
     /// <summary>

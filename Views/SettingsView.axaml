@@ -203,6 +203,38 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
+
+                <!-- SECTION 5: CỔNG COM RELAY USB -->
+                <Border Classes="card" Padding="24">
+                    <StackPanel Spacing="18">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="5. Cổng COM relay USB" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Chọn đúng cổng COM kết nối module relay USB. Nếu chọn Tự động phát hiện, ứng dụng sẽ tự tìm cổng serial USB của relay."
+                                       Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Cổng COM relay" Classes="label" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <ComboBox Grid.Column="0"
+                                          Classes="input"
+                                          HorizontalAlignment="Stretch"
+                                          Height="42"
+                                          ItemsSource="{Binding RelayPortOptions}"
+                                          SelectedItem="{Binding SelectedRelayPort, Mode=TwoWay}" />
+                                <Button Grid.Column="1"
+                                        Classes="secondary"
+                                        Content="Làm mới cổng COM"
+                                        Height="42"
+                                        Command="{Binding RefreshRelayPortsCommand}" />
+                            </Grid>
+                            <TextBlock Text="{Binding RelayPortStatusText}"
+                                       Classes="muted"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
 

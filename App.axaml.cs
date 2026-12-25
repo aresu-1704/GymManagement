@@ -13,6 +13,7 @@ namespace GymManagement;
 public partial class App : Application
 {
     private AuthApiService? _apiService;
+    private RelayService? _relayService;
     private MainWindow? _mainWindow;
     private bool _isExiting;
 
@@ -31,7 +32,11 @@ public partial class App : Application
             // để API và toàn bộ ứng dụng tiếp tục chạy ngầm.
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-            var apiService = new AuthApiService();
+            // Relay USB dùng chung giữa API xác minh, phím F10 và trạng thái trên sidebar.
+            var relayService = new RelayService();
+            _relayService = relayService;
+
+            var apiService = new AuthApiService(relayService);
             _apiService = apiService;
 
             // Khởi động API trên luồng nền để không chặn giao diện khởi động.
@@ -46,7 +51,7 @@ public partial class App : Application
 
             var mainWindow = new MainWindow
             {
-                DataContext = new MainViewModel(apiService),
+                DataContext = new MainViewModel(apiService, relayService),
             };
 
             _mainWindow = mainWindow;
@@ -110,16 +115,31 @@ public partial class App : Application
         var apiService = _apiService;
         _apiService = null;
 
-        if (apiService == null)
-            return;
-
-        try
+        if (apiService != null)
         {
-            apiService.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            try
+            {
+                apiService.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+            catch
+            {
+                // Bỏ qua lỗi khi dừng API lúc thoát
+            }
         }
-        catch
+
+        var relayService = _relayService;
+        _relayService = null;
+
+        if (relayService != null)
         {
-            // Bỏ qua lỗi khi dừng API lúc thoát
+            try
+            {
+                relayService.Dispose();
+            }
+            catch
+            {
+                // Bỏ qua lỗi khi đóng relay lúc thoát
+            }
         }
     }
 }

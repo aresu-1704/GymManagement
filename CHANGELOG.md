@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Tính năng mới
+- Thêm module điều khiển relay USB riêng (`RelayService`): mặc định giao tiếp cổng serial USB (có thể tùy chỉnh cổng/baud/lệnh hex qua `relay_config.json`).
+- API xác minh học viên: khi trả về `true`, tự động mở relay cửa trước khi phản hồi và đóng relay sau 3 giây kể từ khi gửi xong response.
+- Sidebar trái hiển thị trạng thái cửa theo relay (đèn đỏ **Đang đóng**, đèn xanh **Đang mở**) phía trên thông tin tài khoản và nút Đăng xuất.
+- Hỗ trợ phím **F10** để đóng/mở cửa chủ động trong ứng dụng.
 - Thêm API cục bộ chạy khi mở ứng dụng: `POST http://127.0.0.1:5088/api/verify` nhận JSON `{ "name": "...", "phone_number": "..." }`, trả về `true` nếu học viên theo số điện thoại tồn tại và còn hạn, ngược lại `false`. Nếu cổng 5088 bị chiếm sẽ tự thử cổng 5089–5098.
 - Ứng dụng và API tiếp tục chạy ngầm khi đóng cửa sổ hoặc Alt+F4: cửa sổ ẩn xuống khay hệ thống (system tray), có menu **Mở ứng dụng** / **Thoát ứng dụng**.
 - Thêm tùy chọn **Khởi động cùng Windows** trong mục Cấu hình & Dữ liệu (ghi vào Registry `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).

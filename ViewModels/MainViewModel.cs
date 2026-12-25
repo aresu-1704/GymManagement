@@ -14,12 +14,14 @@ namespace GymManagement.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly StudentService _studentService;
+    private readonly RelayService _relayService;
     private readonly UpdateService _updateService = new();
     private CancellationTokenSource? _notificationCts;
     private DispatcherTimer? _updateTimer;
     private string? _dismissedUpdateTag;
     private string? _latestUpdateTag;
     private bool _isCheckingUpdate;
+    private bool _isTogglingDoor;
 
     public LoginViewModel LoginVM { get; }
     public DashboardViewModel DashboardVM { get; }
@@ -30,6 +32,12 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool IsLoggedIn { get; set; }
+
+    // Trạng thái cửa theo relay USB (đèn đỏ: đang đóng, đèn xanh: đang mở)
+    [ObservableProperty]
+    public partial bool IsDoorOpen { get; set; }
+
+    public bool IsDoorClosed => !IsDoorOpen;
 
     [ObservableProperty]
     public partial ViewModelBase CurrentPage { get; set; }
@@ -114,8 +122,11 @@ public partial class MainViewModel : ViewModelBase
 
     public string VersionText => $"Phiên bản {UpdateService.CurrentVersionText}";
 
-    public MainViewModel(AuthApiService? authApiService = null)
+    public MainViewModel(AuthApiService? authApiService = null, RelayService? relayService = null)
     {
+        _relayService = relayService ?? new RelayService();
+        _relayService.StateChanged += OnRelayStateChanged;
+
         SqliteDatabaseService database;
         try
         {
@@ -169,7 +180,51 @@ public partial class MainViewModel : ViewModelBase
             notify: ShowNotification,
             apiService: authApiService);
 
+        IsDoorOpen = _relayService.IsOpen;
         CurrentPage = DashboardVM;
+    }
+
+    partial void OnIsDoorOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsDoorClosed));
+    }
+
+    private void OnRelayStateChanged(object? sender, EventArgs e)
+    {
+        // Sự kiện relay có thể phát từ luồng nền (API/hẹn giờ); cập nhật giao diện trên luồng UI.
+        Dispatcher.UIThread.Post(RefreshRelayState);
+    }
+
+    private void RefreshRelayState()
+    {
+        IsDoorOpen = _relayService.IsOpen;
+    }
+
+    /// <summary>
+    /// Đóng / mở cửa chủ động bằng phím F10.
+    /// </summary>
+    public async Task ToggleDoorAsync()
+    {
+        if (!IsLoggedIn || _isTogglingDoor)
+            return;
+
+        _isTogglingDoor = true;
+        try
+        {
+            await _relayService.ToggleAsync();
+            Dispatcher.UIThread.Post(RefreshRelayState);
+
+            string error = _relayService.LastError;
+            if (!string.IsNullOrWhiteSpace(error))
+            {
+                string message = $"Không thể điều khiển cửa: {error}";
+                Dispatcher.UIThread.Post(() => ShowNotification(message, true));
+            }
+        }
+        finally
+        {
+            _isTogglingDoor = false;
+        }
     }
 
     private void TryMigrateLegacyExcel()

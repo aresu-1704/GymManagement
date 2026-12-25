@@ -26,11 +26,30 @@ public sealed class AuthApiService : IAsyncDisposable
     public const string VerifyPath = "/api/verify";
     public const string HealthPath = "/api/health";
 
+    private static readonly TimeSpan RelayCloseDelay = TimeSpan.FromSeconds(3);
+
+    private readonly RelayService _relayService;
+    private readonly bool _ownsRelayService;
+
     public static string BuildBaseUrl(int port) => $"http://127.0.0.1:{port}";
 
     public static string BuildVerifyUrl(int port) => BuildBaseUrl(port) + VerifyPath;
 
     private WebApplication? _app;
+
+    public AuthApiService(RelayService? relayService = null)
+    {
+        if (relayService == null)
+        {
+            _relayService = new RelayService();
+            _ownsRelayService = true;
+        }
+        else
+        {
+            _relayService = relayService;
+            _ownsRelayService = false;
+        }
+    }
 
     public bool IsRunning { get; private set; }
 
@@ -129,7 +148,7 @@ public sealed class AuthApiService : IAsyncDisposable
         return false;
     }
 
-    private static async Task<IResult> VerifyStudentAsync(HttpContext context)
+    private async Task<IResult> VerifyStudentAsync(HttpContext context)
     {
         try
         {
@@ -158,6 +177,20 @@ public sealed class AuthApiService : IAsyncDisposable
             _ = name; // Nhận theo hợp đồng API; việc xác minh dựa trên phone_number.
 
             bool isValid = IsStudentActive(phoneNumber);
+
+            if (isValid)
+            {
+                // Xác thực thành công: mở cổng bằng relay TRƯỚC khi trả dữ liệu về.
+                long relayGeneration = await _relayService.OpenAsync();
+
+                // Sau khi response đã gửi đi, chờ 3 giây rồi đóng relay.
+                context.Response.OnCompleted(() =>
+                {
+                    _relayService.ScheduleClose(RelayCloseDelay, relayGeneration);
+                    return Task.CompletedTask;
+                });
+            }
+
             return Results.Json(isValid);
         }
         catch (JsonException)
@@ -213,26 +246,37 @@ public sealed class AuthApiService : IAsyncDisposable
         _app = null;
         IsRunning = false;
 
-        if (app == null)
-            return;
+        if (app != null)
+        {
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                await app.StopAsync(timeout.Token);
+            }
+            catch
+            {
+                // Bỏ qua lỗi dừng server khi thoát ứng dụng
+            }
 
-        try
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-            await app.StopAsync(timeout.Token);
-        }
-        catch
-        {
-            // Bỏ qua lỗi dừng server khi thoát ứng dụng
+            try
+            {
+                await app.DisposeAsync();
+            }
+            catch
+            {
+                // Bỏ qua lỗi dọn dẹp
+            }
         }
 
-        try
+        if (_ownsRelayService)
         {
-            await app.DisposeAsync();
+            try { _relayService.Dispose(); }
+            catch { /* Bỏ qua lỗi dọn dẹp relay */ }
         }
-        catch
+        else
         {
-            // Bỏ qua lỗi dọn dẹp
+            try { await _relayService.CloseAsync().ConfigureAwait(false); }
+            catch { /* Bỏ qua lỗi đóng relay khi dừng API */ }
         }
     }
 }

@@ -153,8 +153,29 @@
                                 </Button>
                             </StackPanel>
 
-                            <!-- Admin Profile & Logout -->
+                            <!-- Trạng thái cửa (relay USB) & Admin Profile/Logout -->
                             <StackPanel Grid.Row="1" Spacing="10">
+                                <Border Background="#1D1D24" BorderBrush="#2E2E38" BorderThickness="1" CornerRadius="12" Padding="12,10">
+                                    <StackPanel Spacing="7">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="Trạng thái cửa" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" />
+                                            <Border Grid.Column="1" Background="#2A1215" BorderBrush="#7F1D1D" BorderThickness="1" CornerRadius="5" Padding="6,1">
+                                                <TextBlock Text="F10" FontSize="10.5" FontWeight="SemiBold" Foreground="#FCA5A5" />
+                                            </Border>
+                                        </Grid>
+
+                                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsDoorClosed}">
+                                            <Border Width="10" Height="10" CornerRadius="5" Background="#EF4444" BoxShadow="0 0 8 0 #CCEF4444" VerticalAlignment="Center" />
+                                            <TextBlock Text="Đang đóng" FontSize="13" FontWeight="SemiBold" Foreground="#FCA5A5" VerticalAlignment="Center" />
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsDoorOpen}">
+                                            <Border Width="10" Height="10" CornerRadius="5" Background="#22C55E" BoxShadow="0 0 8 0 #CC22C55E" VerticalAlignment="Center" />
+                                            <TextBlock Text="Đang mở" FontSize="13" FontWeight="SemiBold" Foreground="#86EFAC" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
                                 <Border Background="#1D1D24" BorderBrush="#2E2E38" BorderThickness="1" CornerRadius="12" Padding="12">
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <Border Width="34" Height="34" CornerRadius="17" Background="#DC2626">

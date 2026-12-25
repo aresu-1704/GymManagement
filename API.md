@@ -55,6 +55,14 @@ true
 false
 ```
 
+### Điều khiển relay cửa
+
+- Khi kết quả xác minh là `true`, API kích hoạt relay USB **mở cửa trước khi trả response**.
+- Sau khi response đã được gửi xong, hệ thống chờ **3 giây** rồi tự động đóng relay.
+- Kết quả `false` hoặc request lỗi không kích hoạt relay.
+- Trạng thái cửa hiển thị trên sidebar trái (phía trên thông tin tài khoản và nút Đăng xuất): đèn đỏ **Đang đóng**, đèn xanh **Đang mở**.
+- Trong ứng dụng, nhấn **F10** để đóng/mở cửa chủ động.
+
 ### Response lỗi
 
 | Mã | Trường hợp | Ví dụ body |
@@ -111,6 +119,16 @@ GET http://127.0.0.1:5088/api/health
 ## Ghi chú vận hành
 
 - API đọc dữ liệu SQLite mới nhất tại mỗi lần gọi nên phản ánh ngay thay đổi thêm/sửa/xóa/gia hạn hoặc đổi thư mục lưu CSDL.
+- Relay USB được điều khiển qua cổng serial (mặc định `9600 8N1`, lệnh hex mở `A0 01 01 A2`, đóng `A0 01 00 A1`). Module tự tìm cổng serial USB trên Windows; nếu có nhiều cổng hoặc module dùng lệnh khác, tạo file cấu hình tùy chọn `%LOCALAPPDATA%\GymManagement\relay_config.json`:
+  ```json
+  {
+    "port": "COM3",
+    "baudRate": 9600,
+    "openCommandHex": "A0 01 01 A2",
+    "closeCommandHex": "A0 01 00 A1"
+  }
+  ```
+  Có thể để `"port": "auto"` (hoặc bỏ trống) để tự nhận cổng USB.
 - Khi đóng cửa sổ bằng nút X hoặc `Alt+F4`, ứng dụng chỉ ẩn xuống khay hệ thống; **ứng dụng và API vẫn tiếp tục chạy ngầm**.
 - Nhấp biểu tượng ở khay hệ thống để **Mở ứng dụng** hoặc chọn **Thoát ứng dụng** để dừng hẳn API và thoát tiến trình.
 - Có thể bật **Khởi động cùng Windows** trong **Cấu hình & Dữ liệu → 3. Khởi động cùng Windows** (ghi vào `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).

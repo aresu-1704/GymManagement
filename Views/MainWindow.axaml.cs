@@ -101,7 +101,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    private async void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is MainViewModel vm && vm.IsSecondaryPasswordOpen)
         {
@@ -118,6 +118,16 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 return;
             }
+        }
+
+        if (e.Key == Key.F10)
+        {
+            if (DataContext is MainViewModel mainVm && mainVm.IsLoggedIn)
+            {
+                e.Handled = true;
+                await mainVm.ToggleDoorAsync();
+            }
+            return;
         }
 
         if (e.Key != Key.F11)

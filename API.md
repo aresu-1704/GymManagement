@@ -119,15 +119,17 @@ GET http://127.0.0.1:5088/api/health
 ## Ghi chú vận hành
 
 - API đọc dữ liệu SQLite mới nhất tại mỗi lần gọi nên phản ánh ngay thay đổi thêm/sửa/xóa/gia hạn hoặc đổi thư mục lưu CSDL.
-- Relay USB được điều khiển qua cổng serial (mặc định `9600 8N1`; Kênh 1 dùng lệnh mở `A0 01 01 A2`, đóng `A0 01 00 A1`; Kênh 2 dùng lệnh mở `A0 02 01 A3`, đóng `A0 02 00 A2`). Có thể chọn cổng COM (hoặc **Tự động phát hiện**), chọn **Kênh 1 / Kênh 2** và làm mới danh sách cổng tại **Cấu hình & Dữ liệu → 5. Cổng COM & kênh relay USB**; lựa chọn được lưu vào `relay_config.json` và áp dụng ngay. Module cũng tự tìm cổng serial USB trên Windows; nếu có nhiều cổng hoặc module dùng lệnh khác, tạo file cấu hình tùy chọn `%LOCALAPPDATA%\GymManagement\relay_config.json`:
+- Relay USB hỗ trợ cả module **USB HID** (không tạo cổng COM) và module **serial CH340**. HID mặc định nhận dạng NOYITO/LCUS VID `5131` PID `2007` (output report `Report ID 0` + 4 byte lệnh: Kênh 1 mở `A0 01 01 A2`, đóng `A0 01 00 A1`; Kênh 2 mở `A0 02 01 A3`, đóng `A0 02 00 A2`) và dòng USBRelay VID `16C0` PID `05DF` / VID `0519` PID `2018` (feature report `FF`/`FD`). Có thể chọn **Kiểu kết nối relay** (Tự động ưu tiên HID, USB HID, hoặc Cổng COM serial), **Kênh 1 / Kênh 2**, cổng COM và làm mới thiết bị tại **Cấu hình & Dữ liệu → 5. Kết nối & kênh relay USB**; lựa chọn được lưu vào `relay_config.json` và áp dụng ngay.
+- Module serial CH340 dùng cổng serial (mặc định `9600 8N1`); nếu có nhiều cổng hoặc module dùng lệnh khác, tạo file cấu hình tùy chọn `%LOCALAPPDATA%\GymManagement\relay_config.json`:
   ```json
   {
+    "connection": "auto",
     "port": "COM3",
     "channel": 2,
     "baudRate": 9600
   }
   ```
-  Có thể để `"port": "auto"` (hoặc bỏ trống) để tự nhận cổng USB. `"channel"` mặc định là `1`; nếu có `openCommandHex`/`closeCommandHex` tùy chỉnh thì lệnh tùy chỉnh được ưu tiên hơn lệnh theo kênh.
+  `"connection"` nhận `"auto"` (mặc định, ưu tiên HID rồi đến cổng COM), `"hid"` hoặc `"serial"`. Có thể để `"port": "auto"` (hoặc bỏ trống) để tự nhận cổng USB. `"channel"` mặc định là `1`; nếu có `openCommandHex`/`closeCommandHex` tùy chỉnh thì lệnh tùy chỉnh được ưu tiên hơn lệnh theo kênh (áp dụng cho cả HID output report và serial).
 - Khi đóng cửa sổ bằng nút X hoặc `Alt+F4`, ứng dụng chỉ ẩn xuống khay hệ thống; **ứng dụng và API vẫn tiếp tục chạy ngầm**.
 - Nhấp biểu tượng ở khay hệ thống để **Mở ứng dụng** hoặc chọn **Thoát ứng dụng** để dừng hẳn API và thoát tiến trình.
 - Có thể bật **Khởi động cùng Windows** trong **Cấu hình & Dữ liệu → 3. Khởi động cùng Windows** (ghi vào `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).

@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Sửa lỗi
+- Hỗ trợ module relay USB **HID** (không tạo cổng COM, ví dụ NOYITO/LCUS VID `5131` PID `2007`) bằng output report `[0x00, 0xA0, kênh, trạng thái, checksum]`; hỗ trợ thêm dòng USBRelay HID VID `16C0` PID `05DF` qua feature report.
+- Thêm lựa chọn **Kiểu kết nối relay** trong Cấu hình & Dữ liệu: Tự động (ưu tiên USB HID, dự phòng cổng COM serial), USB HID, hoặc Cổng COM serial (CH340); lựa chọn lưu tại `relay_config.json`.
 - Hỗ trợ chọn **Kênh 1 / Kênh 2** cho module relay USB 2 kênh và gửi đúng lệnh theo kênh đã chọn (Kênh 2: `A0 02 01 A3` mở, `A0 02 00 A2` đóng); lựa chọn được lưu vào `relay_config.json`.
 - Chờ cổng serial ổn định sau khi mở và chờ truyền xong lệnh trước khi đóng cổng, tránh lệnh bị mất trên mạch relay USB CH340.
 

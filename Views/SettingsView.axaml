@@ -204,31 +204,27 @@
                     </StackPanel>
                 </Border>
 
-                <!-- SECTION 5: CỔNG COM & KÊNH RELAY USB -->
+                <!-- SECTION 5: KẾT NỐI & KÊNH RELAY USB -->
                 <Border Classes="card" Padding="24">
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="5. Cổng COM &amp; kênh relay USB" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
-                            <TextBlock Text="Chọn đúng cổng COM và kênh relay (Kênh 1 hoặc Kênh 2) kết nối với cửa. Nếu chọn Tự động phát hiện, ứng dụng sẽ tự tìm cổng serial USB của relay."
+                            <TextBlock Text="5. Kết nối &amp; kênh relay USB" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Chọn kiểu kết nối (tự động ưu tiên USB HID, hoặc cổng COM serial CH340) và kênh relay (Kênh 1 hoặc Kênh 2) đấu với cửa."
                                        Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
 
                         <StackPanel Spacing="8">
-                            <TextBlock Text="Cổng COM relay" Classes="label" />
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                <ComboBox Grid.Column="0"
-                                          Classes="input"
-                                          HorizontalAlignment="Stretch"
-                                          Height="42"
-                                          ItemsSource="{Binding RelayPortOptions}"
-                                          SelectedItem="{Binding SelectedRelayPort, Mode=TwoWay}" />
-                                <Button Grid.Column="1"
-                                        Classes="secondary"
-                                        Content="Làm mới cổng COM"
-                                        Height="42"
-                                        Command="{Binding RefreshRelayPortsCommand}" />
-                            </Grid>
-                            <TextBlock Text="{Binding RelayPortStatusText}"
+                            <TextBlock Text="Kiểu kết nối relay" Classes="label" />
+                            <ComboBox Classes="input"
+                                      HorizontalAlignment="Left"
+                                      Width="300"
+                                      Height="42"
+                                      SelectedIndex="{Binding SelectedRelayConnectionIndex, Mode=TwoWay}">
+                                <ComboBoxItem Content="Tự động (ưu tiên USB HID)" />
+                                <ComboBoxItem Content="USB HID (không cần cổng COM)" />
+                                <ComboBoxItem Content="Cổng COM serial (CH340)" />
+                            </ComboBox>
+                            <TextBlock Text="Module relay USB HID (ví dụ NOYITO/LCUS VID 5131 PID 2007) không tạo cổng COM. Chọn Tự động để ứng dụng tự nhận HID; chỉ chọn Cổng COM serial nếu mạch dùng chip CH340."
                                        Classes="muted"
                                        FontSize="11.5"
                                        TextWrapping="Wrap" />
@@ -249,6 +245,28 @@
                                        FontSize="11.5"
                                        TextWrapping="Wrap" />
                         </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Cổng COM relay (dành cho module serial CH340)" Classes="label" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <ComboBox Grid.Column="0"
+                                          Classes="input"
+                                          HorizontalAlignment="Stretch"
+                                          Height="42"
+                                          ItemsSource="{Binding RelayPortOptions}"
+                                          SelectedItem="{Binding SelectedRelayPort, Mode=TwoWay}" />
+                                <Button Grid.Column="1"
+                                        Classes="secondary"
+                                        Content="Làm mới thiết bị"
+                                        Height="42"
+                                        Command="{Binding RefreshRelayPortsCommand}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding RelayPortStatusText}"
+                                   Classes="muted"
+                                   FontSize="11.5"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
             </StackPanel>

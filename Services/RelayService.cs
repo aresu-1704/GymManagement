@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using HidSharp;
 using Microsoft.Win32;
 
 namespace GymManagement.Services;
@@ -35,6 +36,29 @@ public interface IRelayPortConfigurable
 public interface IRelayChannelConfigurable
 {
     void ApplyConfiguredChannel(int channel);
+}
+
+/// <summary>
+/// Cho phép đổi kiểu kết nối relay (tự động / USB HID / cổng COM serial) khi ứng dụng đang chạy.
+/// </summary>
+public interface IRelayConnectionConfigurable
+{
+    void ApplyConfiguredConnection(string connectionMode);
+}
+
+/// <summary>
+/// Thông tin module relay USB HID đã phát hiện.
+/// </summary>
+public sealed record HidRelayDeviceInfo(int VendorId, int ProductId, string ProductName, string SerialNumber)
+{
+    public string DisplayName
+    {
+        get
+        {
+            string name = string.IsNullOrWhiteSpace(ProductName) ? "USB HID Relay" : ProductName.Trim();
+            return $"{name} (VID {VendorId:X4}, PID {ProductId:X4})";
+        }
+    }
 }
 
 /// <summary>
@@ -74,6 +98,7 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
 
     private sealed class RelayConfigFile
     {
+        public string? Connection { get; set; }
         public string? Port { get; set; }
         public int? Channel { get; set; }
         public int? BaudRate { get; set; }
@@ -165,15 +190,7 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
     {
         try
         {
-            string configPath = Path.Combine(DatabaseStorageSettings.AppDataDirectory, ConfigFileName);
-            if (!File.Exists(configPath))
-                return null;
-
-            var config = JsonSerializer.Deserialize<RelayConfigFile>(
-                File.ReadAllText(configPath),
-                ConfigJsonOptions);
-            string normalized = NormalizePort(config?.Port);
-            return normalized.Length == 0 ? null : normalized;
+            return ConfiguredPortFromConfig(LoadRelayConfig());
         }
         catch
         {
@@ -185,13 +202,7 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
     {
         try
         {
-            string configPath = Path.Combine(DatabaseStorageSettings.AppDataDirectory, ConfigFileName);
-            if (!File.Exists(configPath))
-                return DefaultChannel;
-
-            var config = JsonSerializer.Deserialize<RelayConfigFile>(
-                File.ReadAllText(configPath),
-                ConfigJsonOptions);
+            var config = LoadRelayConfig();
             return NormalizeChannel(config?.Channel ?? DefaultChannel);
         }
         catch
@@ -200,35 +211,69 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
         }
     }
 
+    public static string ReadConfiguredConnection()
+    {
+        try
+        {
+            return NormalizeConnection(LoadRelayConfig()?.Connection);
+        }
+        catch
+        {
+            return "auto";
+        }
+    }
+
     public static void SaveConfiguredPort(string? portName)
     {
-        string configPath = Path.Combine(DatabaseStorageSettings.AppDataDirectory, ConfigFileName);
-        RelayConfigFile config;
-
-        if (File.Exists(configPath))
+        UpdateRelayConfig(config =>
         {
-            config = JsonSerializer.Deserialize<RelayConfigFile>(
-                File.ReadAllText(configPath),
-                ConfigJsonOptions)
-                ?? throw new InvalidOperationException("File cấu hình relay không hợp lệ.");
-        }
-        else
-        {
-            config = new RelayConfigFile();
-        }
-
-        string normalized = NormalizePort(portName);
-        config.Port = normalized.Length == 0 ? null : normalized;
-
-        string? directory = Path.GetDirectoryName(configPath);
-        if (!string.IsNullOrWhiteSpace(directory))
-            Directory.CreateDirectory(directory);
-
-        File.WriteAllText(configPath, JsonSerializer.Serialize(config, ConfigJsonOptions));
+            string normalized = NormalizePort(portName);
+            config.Port = normalized.Length == 0 ? null : normalized;
+        });
     }
 
     public static void SaveConfiguredChannel(int channel)
     {
+        UpdateRelayConfig(config => config.Channel = NormalizeChannel(channel));
+    }
+
+    public static void SaveConfiguredConnection(string? connectionMode)
+    {
+        UpdateRelayConfig(config => config.Connection = NormalizeConnection(connectionMode));
+    }
+
+    internal static (byte[] OpenCommand, byte[] CloseCommand) ReadCommandByteArrays(int channel)
+    {
+        var config = LoadRelayConfig();
+        int normalizedChannel = NormalizeChannel(channel);
+        byte[] open = !string.IsNullOrWhiteSpace(config?.OpenCommandHex)
+            ? ParseHex(config!.OpenCommandHex!, "openCommandHex")
+            : BuildStandardCommand(normalizedChannel, true);
+        byte[] close = !string.IsNullOrWhiteSpace(config?.CloseCommandHex)
+            ? ParseHex(config!.CloseCommandHex!, "closeCommandHex")
+            : BuildStandardCommand(normalizedChannel, false);
+        return (open, close);
+    }
+
+    private static RelayConfigFile? LoadRelayConfig()
+    {
+        string configPath = Path.Combine(DatabaseStorageSettings.AppDataDirectory, ConfigFileName);
+        if (!File.Exists(configPath))
+            return null;
+
+        return JsonSerializer.Deserialize<RelayConfigFile>(
+            File.ReadAllText(configPath),
+            ConfigJsonOptions);
+    }
+
+    private static string? ConfiguredPortFromConfig(RelayConfigFile? config)
+    {
+        string normalized = NormalizePort(config?.Port);
+        return normalized.Length == 0 ? null : normalized;
+    }
+
+    private static void UpdateRelayConfig(Action<RelayConfigFile> update)
+    {
         string configPath = Path.Combine(DatabaseStorageSettings.AppDataDirectory, ConfigFileName);
         RelayConfigFile config;
 
@@ -244,7 +289,7 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
             config = new RelayConfigFile();
         }
 
-        config.Channel = NormalizeChannel(channel);
+        update(config);
 
         string? directory = Path.GetDirectoryName(configPath);
         if (!string.IsNullOrWhiteSpace(directory))
@@ -265,10 +310,23 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
         return trimmed;
     }
 
-    private static int NormalizeChannel(int channel)
+    internal static int NormalizeChannel(int channel)
         => channel == 2 ? 2 : 1;
 
-    private static byte[] BuildStandardCommand(int channel, bool open)
+    internal static string NormalizeConnection(string? connectionMode)
+    {
+        if (string.IsNullOrWhiteSpace(connectionMode))
+            return "auto";
+
+        return connectionMode.Trim().ToLowerInvariant() switch
+        {
+            "hid" or "usbhid" or "usb-hid" => "hid",
+            "serial" or "com" or "port" => "serial",
+            _ => "auto"
+        };
+    }
+
+    public static byte[] BuildStandardCommand(int channel, bool open)
     {
         byte channelByte = (byte)NormalizeChannel(channel);
         byte stateByte = open ? (byte)0x01 : (byte)0x00;
@@ -326,7 +384,7 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
             .ToArray();
 
         if (available.Length == 0)
-            throw new InvalidOperationException("Không tìm thấy cổng serial USB của relay. Hãy cắm relay và chọn cổng COM trong Cấu hình & Dữ liệu.");
+            throw new InvalidOperationException("Không tìm thấy cổng serial COM của relay. Nếu module là USB HID, hãy cắm trực tiếp và chọn 'Tự động' hoặc 'USB HID' trong Cấu hình & Dữ liệu.");
 
         if (OperatingSystem.IsWindows())
         {
@@ -415,6 +473,321 @@ public sealed class UsbSerialRelayTransport : IRelayTransport, IRelayPortConfigu
 }
 
 /// <summary>
+/// Module điều khiển relay USB dạng HID (không tạo cổng COM), ví dụ mạch NOYITO/LCUS HID
+/// VID 5131 PID 2007 dùng lệnh output report (Report ID 0):
+/// [0x00, 0xA0, kênh, bật/tắt, checksum] (kênh 1 mở A0 01 01 A2, đóng A0 01 00 A1;
+/// kênh 2 mở A0 02 01 A3, đóng A0 02 00 A2).
+/// Cũng hỗ trợ dòng USBRelay HID phổ biến VID 16C0 PID 05DF / 0519:2018 dùng feature report
+/// [0x00, 0xFF mở / 0xFD đóng, kênh, 0...] dài 9 byte.
+/// </summary>
+public sealed class UsbHidRelayTransport : IRelayTransport, IRelayChannelConfigurable
+{
+    private const int KnownNoyitoVendorId = 0x5131;
+    private const int KnownNoyitoProductId = 0x2007;
+    private const int KnownUsbRelayVendorId = 0x16C0;
+    private const int KnownUsbRelayProductId = 0x05DF;
+    private const int KnownRelayBoardVendorId = 0x0519;
+    private const int KnownRelayBoardProductId = 0x2018;
+
+    private enum HidRelayProtocol
+    {
+        None,
+        OutputA0,
+        FeatureUsbRelay
+    }
+
+    private string _configError = string.Empty;
+    private volatile int _configuredChannel;
+    private volatile byte[] _openCommand;
+    private volatile byte[] _closeCommand;
+
+    public UsbHidRelayTransport()
+    {
+        _configuredChannel = UsbSerialRelayTransport.ReadConfiguredChannel();
+        _openCommand = UsbSerialRelayTransport.BuildStandardCommand(_configuredChannel, true);
+        _closeCommand = UsbSerialRelayTransport.BuildStandardCommand(_configuredChannel, false);
+        ReloadCommands();
+    }
+
+    public int ConfiguredChannel => _configuredChannel;
+
+    public void ApplyConfiguredChannel(int channel)
+    {
+        _configuredChannel = UsbSerialRelayTransport.NormalizeChannel(channel);
+        ReloadCommands();
+    }
+
+    private void ReloadCommands()
+    {
+        try
+        {
+            var commands = UsbSerialRelayTransport.ReadCommandByteArrays(_configuredChannel);
+            _openCommand = commands.OpenCommand;
+            _closeCommand = commands.CloseCommand;
+            _configError = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            _openCommand = UsbSerialRelayTransport.BuildStandardCommand(_configuredChannel, true);
+            _closeCommand = UsbSerialRelayTransport.BuildStandardCommand(_configuredChannel, false);
+            _configError = $"Cấu hình relay không hợp lệ (relay_config.json): {ex.Message}";
+        }
+    }
+
+    public static HidRelayDeviceInfo? FindFirstDevice()
+    {
+        try
+        {
+            foreach (var (device, _) in GetMatchingDevices())
+                return CreateDeviceInfo(device);
+        }
+        catch
+        {
+            // Không có HID hoặc hệ điều hành không hỗ trợ HID: coi như không tìm thấy.
+        }
+
+        return null;
+    }
+
+    public static bool HasRelayDevice() => FindFirstDevice() != null;
+
+    public static byte[] BuildHidOutputReport(int maxOutputReportLength, byte[] command)
+    {
+        if (command == null || command.Length == 0)
+            throw new ArgumentException("Lệnh relay HID không được rỗng.", nameof(command));
+
+        int reportLength = Math.Max(5, maxOutputReportLength);
+        if (command.Length + 1 > reportLength)
+            throw new InvalidOperationException(
+                $"Lệnh relay HID dài {command.Length + 1} byte nhưng thiết bị chỉ nhận report {reportLength} byte.");
+
+        byte[] report = new byte[reportLength];
+        report[0] = 0x00; // Report ID 0: module dùng output report không đánh số report ID
+        Array.Copy(command, 0, report, 1, command.Length);
+        return report;
+    }
+
+    public void SetOpen(bool open)
+    {
+        if (!string.IsNullOrEmpty(_configError))
+            throw new InvalidOperationException(_configError);
+
+        List<(HidDevice Device, HidRelayProtocol Protocol)> devices;
+        try
+        {
+            devices = GetMatchingDevices();
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Không thể quét thiết bị relay USB HID: {ex.Message}", ex);
+        }
+
+        if (devices.Count == 0)
+            throw new InvalidOperationException(
+                "Không tìm thấy module relay USB HID. Hãy cắm relay trực tiếp và chọn 'Tự động' hoặc 'USB HID' trong Cấu hình & Dữ liệu.");
+
+        byte[] command = open ? _openCommand : _closeCommand;
+        Exception? lastError = null;
+        foreach (var (device, protocol) in devices)
+        {
+            try
+            {
+                SendCommand(device, protocol, command, open, _configuredChannel);
+                return;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+            }
+        }
+
+        throw new InvalidOperationException(
+            $"Không thể gửi lệnh tới relay USB HID: {lastError?.Message}",
+            lastError);
+    }
+
+    public void Dispose()
+    {
+        // Mỗi lệnh tự mở/đóng thiết bị HID nên không giữ tài nguyên thường trú.
+    }
+
+    private static List<(HidDevice Device, HidRelayProtocol Protocol)> GetMatchingDevices()
+    {
+        var result = new List<(HidDevice Device, HidRelayProtocol Protocol)>();
+        foreach (var device in DeviceList.Local.GetHidDevices())
+        {
+            HidRelayProtocol protocol = ResolveProtocol(device);
+            if (protocol != HidRelayProtocol.None)
+                result.Add((device, protocol));
+        }
+        return result;
+    }
+
+    private static HidRelayProtocol ResolveProtocol(HidDevice device)
+    {
+        if (device.VendorID == KnownNoyitoVendorId && device.ProductID == KnownNoyitoProductId)
+            return HidRelayProtocol.OutputA0;
+
+        if ((device.VendorID == KnownUsbRelayVendorId && device.ProductID == KnownUsbRelayProductId) ||
+            (device.VendorID == KnownRelayBoardVendorId && device.ProductID == KnownRelayBoardProductId))
+        {
+            return HidRelayProtocol.FeatureUsbRelay;
+        }
+
+        string product = SafeGetString(device.GetProductName);
+        string manufacturer = SafeGetString(device.GetManufacturer);
+        string identity = $"{product} {manufacturer}".ToLowerInvariant();
+        if (identity.Contains("usbrelay") ||
+            identity.Contains("usb relay") ||
+            identity.Contains("hid relay") ||
+            identity.Contains("usb-relay"))
+        {
+            return HidRelayProtocol.OutputA0;
+        }
+
+        return HidRelayProtocol.None;
+    }
+
+    private static HidRelayDeviceInfo CreateDeviceInfo(HidDevice device)
+    {
+        return new HidRelayDeviceInfo(
+            device.VendorID,
+            device.ProductID,
+            SafeGetString(device.GetProductName),
+            SafeGetString(device.GetSerialNumber));
+    }
+
+    private static string SafeGetString(Func<string> getter)
+    {
+        try
+        {
+            return getter()?.Trim() ?? string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    private static void SendCommand(
+        HidDevice device,
+        HidRelayProtocol protocol,
+        byte[] command,
+        bool open,
+        int channel)
+    {
+        if (!device.TryOpen(out HidStream? stream) || stream == null)
+        {
+            throw new IOException(
+                $"Không mở được thiết bị HID (VID {device.VendorID:X4}, PID {device.ProductID:X4}).");
+        }
+
+        using (stream)
+        {
+            stream.WriteTimeout = 1500;
+            if (protocol == HidRelayProtocol.FeatureUsbRelay)
+            {
+                int maxFeatureLength = device.GetMaxFeatureReportLength();
+                int reportLength = maxFeatureLength >= 9 ? maxFeatureLength : 9;
+                byte[] report = new byte[reportLength];
+                report[0] = 0x00; // Report ID 0
+                report[1] = open ? (byte)0xFF : (byte)0xFD;
+                report[2] = (byte)UsbSerialRelayTransport.NormalizeChannel(channel);
+                stream.SetFeature(report);
+            }
+            else
+            {
+                int maxOutputLength = device.GetMaxOutputReportLength();
+                byte[] report = BuildHidOutputReport(maxOutputLength, command);
+                stream.Write(report);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Transport tổng hợp cho relay USB: tự động ưu tiên module HID nếu có, nếu không sẽ dùng
+/// cổng serial COM (mạch CH340). Có thể ép chế độ "hid" hoặc "serial" trong relay_config.json.
+/// </summary>
+public sealed class UsbRelayTransport :
+    IRelayTransport,
+    IRelayPortConfigurable,
+    IRelayChannelConfigurable,
+    IRelayConnectionConfigurable
+{
+    private readonly UsbSerialRelayTransport _serial = new();
+    private readonly UsbHidRelayTransport _hid = new();
+    private volatile string _connection;
+
+    public UsbRelayTransport()
+    {
+        _connection = UsbSerialRelayTransport.ReadConfiguredConnection();
+    }
+
+    public void ApplyConfiguredPort(string? portName)
+    {
+        _serial.ApplyConfiguredPort(portName);
+    }
+
+    public void ApplyConfiguredChannel(int channel)
+    {
+        _serial.ApplyConfiguredChannel(channel);
+        _hid.ApplyConfiguredChannel(channel);
+    }
+
+    public void ApplyConfiguredConnection(string connectionMode)
+    {
+        _connection = UsbSerialRelayTransport.NormalizeConnection(connectionMode);
+    }
+
+    public void SetOpen(bool open)
+    {
+        if (_connection == "serial")
+        {
+            _serial.SetOpen(open);
+            return;
+        }
+
+        if (_connection == "hid")
+        {
+            _hid.SetOpen(open);
+            return;
+        }
+
+        if (UsbHidRelayTransport.HasRelayDevice())
+        {
+            try
+            {
+                _hid.SetOpen(open);
+                return;
+            }
+            catch (Exception hidError)
+            {
+                try
+                {
+                    _serial.SetOpen(open);
+                    return;
+                }
+                catch (Exception serialError)
+                {
+                    throw new InvalidOperationException(
+                        $"Không điều khiển được relay USB HID ({hidError.Message}). {serialError.Message}",
+                        hidError);
+                }
+            }
+        }
+
+        _serial.SetOpen(open);
+    }
+
+    public void Dispose()
+    {
+        _hid.Dispose();
+        _serial.Dispose();
+    }
+}
+
+/// <summary>
 /// Module quản lý trạng thái relay mở/đóng cửa, dùng chung giữa API xác minh,
 /// giao diện chính (F10) và trạng thái hiển thị trên sidebar.
 /// </summary>
@@ -432,7 +805,7 @@ public sealed class RelayService : IDisposable
     public event EventHandler? StateChanged;
 
     public RelayService()
-        : this(new UsbSerialRelayTransport())
+        : this(new UsbRelayTransport())
     {
     }
 
@@ -445,7 +818,11 @@ public sealed class RelayService : IDisposable
 
     public int ConfiguredChannel => UsbSerialRelayTransport.ReadConfiguredChannel();
 
+    public string ConfiguredConnection => UsbSerialRelayTransport.ReadConfiguredConnection();
+
     public string[] GetAvailablePorts() => UsbSerialRelayTransport.GetAvailablePortNames();
+
+    public HidRelayDeviceInfo? FindHidRelay() => UsbHidRelayTransport.FindFirstDevice();
 
     public void SetConfiguredPort(string? portName)
     {
@@ -459,6 +836,14 @@ public sealed class RelayService : IDisposable
         UsbSerialRelayTransport.SaveConfiguredChannel(channel);
         if (_transport is IRelayChannelConfigurable configurable)
             configurable.ApplyConfiguredChannel(channel);
+    }
+
+    public void SetConfiguredConnection(string connectionMode)
+    {
+        string normalized = UsbSerialRelayTransport.NormalizeConnection(connectionMode);
+        UsbSerialRelayTransport.SaveConfiguredConnection(normalized);
+        if (_transport is IRelayConnectionConfigurable configurable)
+            configurable.ApplyConfiguredConnection(normalized);
     }
 
     /// <summary>

@@ -23,6 +23,7 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _suppressStartupToggle;
     private bool _suppressRelayPortChange;
     private bool _suppressRelayChannelChange;
+    private bool _suppressRelayConnectionChange;
 
     public const string AutoRelayPortOption = "Tự động phát hiện";
 
@@ -81,6 +82,10 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string SelectedRelayPort { get; set; } = AutoRelayPortOption;
+
+    // Chỉ số kết nối relay trên ComboBox: 0 = Tự động (ưu tiên HID), 1 = USB HID, 2 = Cổng COM serial
+    [ObservableProperty]
+    public partial int SelectedRelayConnectionIndex { get; set; }
 
     // Chỉ số kênh relay trên ComboBox: 0 = Kênh 1, 1 = Kênh 2
     [ObservableProperty]
@@ -226,11 +231,19 @@ public partial class SettingsViewModel : ViewModelBase
     private string[] GetAvailableRelayPorts()
         => _relayService?.GetAvailablePorts() ?? UsbSerialRelayTransport.GetAvailablePortNames();
 
+    private string GetConfiguredRelayConnection()
+        => _relayService?.ConfiguredConnection ?? UsbSerialRelayTransport.ReadConfiguredConnection();
+
+    private HidRelayDeviceInfo? GetHidRelayInfo()
+        => _relayService?.FindHidRelay() ?? UsbHidRelayTransport.FindFirstDevice();
+
     public void RefreshRelayPortState()
     {
         string? configuredPort = GetConfiguredRelayPort();
         int configuredChannel = GetConfiguredRelayChannel();
+        string configuredConnection = GetConfiguredRelayConnection();
         string[] availablePorts = GetAvailableRelayPorts();
+        HidRelayDeviceInfo? hidRelay = GetHidRelayInfo();
 
         _suppressRelayPortChange = true;
         try
@@ -265,24 +278,106 @@ public partial class SettingsViewModel : ViewModelBase
             _suppressRelayChannelChange = false;
         }
 
-        UpdateRelayPortStatusText(configuredPort, configuredChannel, availablePorts.Length);
+        _suppressRelayConnectionChange = true;
+        try
+        {
+            SelectedRelayConnectionIndex = configuredConnection switch
+            {
+                "hid" => 1,
+                "serial" => 2,
+                _ => 0
+            };
+        }
+        finally
+        {
+            _suppressRelayConnectionChange = false;
+        }
+
+        UpdateRelayPortStatusText(configuredPort, configuredChannel, configuredConnection, availablePorts.Length, hidRelay);
     }
 
-    private void UpdateRelayPortStatusText(string? configuredPort, int configuredChannel, int availablePortCount)
+    private void UpdateRelayPortStatusText(
+        string? configuredPort,
+        int configuredChannel,
+        string configuredConnection,
+        int availablePortCount,
+        HidRelayDeviceInfo? hidRelay)
     {
+        if (configuredConnection == "hid")
+        {
+            RelayPortStatusText = hidRelay != null
+                ? $"Đang dùng relay USB HID {hidRelay.DisplayName}, Kênh {configuredChannel}."
+                : "Chưa phát hiện relay USB HID. Hãy cắm module HID trực tiếp và bấm Làm mới thiết bị.";
+            return;
+        }
+
+        string serialStatus;
         if (!string.IsNullOrWhiteSpace(configuredPort))
         {
             bool isAvailable = GetAvailableRelayPorts()
                 .Any(p => string.Equals(p, configuredPort, StringComparison.OrdinalIgnoreCase));
-            RelayPortStatusText = isAvailable
+            serialStatus = isAvailable
                 ? $"Đang dùng cổng {configuredPort}, Kênh {configuredChannel} cho relay USB."
                 : $"Đang cấu hình cổng {configuredPort}, Kênh {configuredChannel} cho relay USB (hiện chưa thấy cổng này được kết nối).";
+        }
+        else
+        {
+            serialStatus = availablePortCount > 0
+                ? $"Đang tự động phát hiện cổng USB relay, Kênh {configuredChannel} ({availablePortCount} cổng COM khả dụng)."
+                : $"Đang tự động phát hiện cổng USB relay, Kênh {configuredChannel} (hiện không thấy cổng COM nào).";
+        }
+
+        if (configuredConnection == "serial")
+        {
+            RelayPortStatusText = $"Chế độ cổng COM serial: {serialStatus}";
             return;
         }
 
-        RelayPortStatusText = availablePortCount > 0
-            ? $"Đang tự động phát hiện cổng USB relay, Kênh {configuredChannel} ({availablePortCount} cổng COM khả dụng)."
-            : $"Đang tự động phát hiện cổng USB relay, Kênh {configuredChannel} (hiện không thấy cổng COM nào).";
+        RelayPortStatusText = hidRelay != null
+            ? $"Đã phát hiện relay USB HID {hidRelay.DisplayName}, Kênh {configuredChannel} (ưu tiên HID)."
+            : $"Không thấy relay USB HID; {serialStatus}";
+    }
+
+    partial void OnSelectedRelayConnectionIndexChanged(int value)
+    {
+        if (_suppressRelayConnectionChange)
+            return;
+
+        if (!_isAdmin())
+        {
+            RefreshRelayPortState();
+            _notify("Chỉ tài khoản admin mới có quyền đổi kiểu kết nối relay.", true);
+            return;
+        }
+
+        string mode = value switch
+        {
+            1 => "hid",
+            2 => "serial",
+            _ => "auto"
+        };
+
+        try
+        {
+            if (_relayService != null)
+                _relayService.SetConfiguredConnection(mode);
+            else
+                UsbSerialRelayTransport.SaveConfiguredConnection(mode);
+
+            RefreshRelayPortState();
+            string label = mode switch
+            {
+                "hid" => "USB HID",
+                "serial" => "cổng COM serial",
+                _ => "tự động (ưu tiên USB HID, dự phòng cổng COM)"
+            };
+            _notify($"Đã chuyển relay sang chế độ {label}.", false);
+        }
+        catch (Exception ex)
+        {
+            RefreshRelayPortState();
+            _notify($"Không thể lưu kiểu kết nối relay: {ex.Message}", true);
+        }
     }
 
     partial void OnSelectedRelayChannelIndexChanged(int value)
@@ -354,7 +449,7 @@ public partial class SettingsViewModel : ViewModelBase
     private void RefreshRelayPorts()
     {
         RefreshRelayPortState();
-        _notify("Đã làm mới danh sách cổng COM.", false);
+        _notify("Đã làm mới danh sách thiết bị relay (USB HID và cổng COM).", false);
     }
 
     [RelayCommand]

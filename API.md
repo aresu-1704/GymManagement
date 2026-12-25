@@ -1,6 +1,6 @@
 # API xác minh học viên (GymManagement Auth API)
 
-API cục bộ được khởi động tự động khi mở ứng dụng **Toàn Gym Sport HD 1.4.0**. Ứng dụng khác trên **cùng một máy** có thể gọi API để kiểm tra học viên còn hạn tập hay không.
+API cục bộ được khởi động tự động khi mở ứng dụng **Toàn Gym Sport HD 1.5.1**. Ứng dụng khác trên **cùng một máy** có thể gọi API để kiểm tra học viên còn hạn tập hay không.
 
 ## Thông tin chung
 

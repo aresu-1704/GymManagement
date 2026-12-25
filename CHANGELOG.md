@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [1.5.1] - 2026-12-25
+
+### Sửa lỗi
+- Cập nhật phiên bản ứng dụng lên `1.5.1` để hiển thị và kiểm tra cập nhật đúng với bản phát hành. Bản `1.5.0` trước đó vẫn mang số phiên bản `1.4.0` nên ứng dụng hiển thị `1.4.0` và luôn báo cần cập nhật lên `1.5.0`.
+
+## [1.5.0] - 2026-12-25
 
 ### Tính năng mới
 - Thêm mục **5. Cổng COM relay USB** trong Cấu hình & Dữ liệu để chọn cổng COM kết nối relay (hoặc tự động phát hiện) và làm mới danh sách cổng COM. Lựa chọn được lưu vào `relay_config.json` và áp dụng ngay cho relay USB/API xác minh.

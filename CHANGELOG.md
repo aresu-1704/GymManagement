@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.4.0] - 2026-12-25
 
 ### Tính năng mới
 - Gia hạn học viên bắt đầu từ ngày sau ngày hết hạn hiện tại (ví dụ hết hạn 22/12, gia hạn 1 tháng bắt đầu 23/12 và kết thúc 23/1); học viên đã quá hạn vẫn tính từ hôm nay.

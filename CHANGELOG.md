@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.6.2] - 2026-12-28
 
 ### Thay đổi
 - Giảm thời gian relay mở cửa sau khi API xác minh thành công từ **6 giây** xuống **4 giây** trước khi tự động đóng.

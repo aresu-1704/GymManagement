@@ -64,7 +64,7 @@ false
 ### Điều khiển relay cửa
 
 - Khi kết quả xác minh là `true`, API kích hoạt relay USB **mở cửa trước khi trả response**.
-- Sau khi response đã được gửi xong, hệ thống chờ **4 giây** rồi tự động đóng relay.
+- Sau khi response đã được gửi xong, hệ thống chờ **2 giây** rồi tự động đóng relay.
 - Kết quả `false` hoặc request lỗi không kích hoạt relay.
 - Trạng thái cửa hiển thị trên sidebar trái (phía trên thông tin tài khoản và nút Đăng xuất): đèn đỏ **Đang đóng**, đèn xanh **Đang mở**.
 - Trong ứng dụng, nhấn **F10** để đóng/mở cửa chủ động.

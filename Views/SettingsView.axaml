@@ -198,8 +198,35 @@
                                      FontSize="12.5"
                                      Height="98"
                                      Text="{Binding ApiRequestExample, Mode=OneWay}" />
-                            <TextBlock Text="Kết quả trả về: JSON boolean true nếu tìm thấy học viên theo phone_number và còn hạn; false nếu học viên đã hết hạn hoặc không tồn tại. Thiếu phone_number hoặc JSON sai trả mã 400."
+                            <TextBlock Text="Kết quả trả về: JSON boolean true nếu phone_number nằm trong danh sách số luôn trả về true, hoặc tìm thấy học viên theo phone_number và còn hạn; false nếu không có trong danh sách và học viên đã hết hạn hoặc không tồn tại. Thiếu phone_number hoặc JSON sai trả mã 400."
                                        Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Danh sách số điện thoại luôn trả về true (ưu tiên trước khi tra CSDL)" Classes="label" />
+                            <TextBox Classes="input"
+                                     AcceptsReturn="True"
+                                     TextWrapping="NoWrap"
+                                     FontFamily="Menlo,Consolas,monospace"
+                                     FontSize="12.5"
+                                     Height="110"
+                                     PlaceholderText="Mỗi dòng một số, ví dụ: 0901234567"
+                                     Text="{Binding AlwaysTruePhonesText, Mode=TwoWay}" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Button Grid.Column="0"
+                                        Classes="secondary"
+                                        Content="Lưu danh sách số"
+                                        Height="38"
+                                        Command="{Binding SaveAlwaysTruePhonesCommand}" />
+                                <TextBlock Grid.Column="1"
+                                           VerticalAlignment="Center"
+                                           Classes="muted"
+                                           FontSize="11.5"
+                                           TextTrimming="CharacterEllipsis"
+                                           Text="{Binding AlwaysTruePhonesFilePath, StringFormat={}File cấu hình: {0}}" />
+                            </Grid>
+                            <TextBlock Text="Khi phone_number trùng một số trong danh sách, API trả về true và mở cửa ngay mà không cần kiểm tra học viên trong CSDL. Có thể nhập nhiều số, phân tách bằng xuống dòng, dấu phẩy hoặc chấm phẩy."
+                                       Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
                         </StackPanel>
                     </StackPanel>
                 </Border>

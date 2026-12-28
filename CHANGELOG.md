@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Tính năng mới
+- Thêm **danh sách số điện thoại luôn trả về true** cho API xác minh: nếu `phone_number` trùng danh sách thì trả về `true` và mở cửa ngay mà không cần tra CSDL học viên. Có thể nhập/lưu danh sách trong **Cấu hình & Dữ liệu → 4. API xác minh học viên**; lưu tại `api_always_true_phones.txt` và áp dụng ngay.
+
+### Thay đổi
+- Tăng thời gian relay mở cửa sau khi API xác minh thành công từ **3 giây** lên **6 giây** trước khi tự động đóng.
+
 ## [1.5.2] - 2026-12-25
 
 ### Sửa lỗi

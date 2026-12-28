@@ -77,6 +77,13 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     public partial string ApiRequestExample { get; set; } = string.Empty;
 
+    // Danh sách số điện thoại luôn trả về true trong API
+    [ObservableProperty]
+    public partial string AlwaysTruePhonesText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string AlwaysTruePhonesFilePath { get; set; } = string.Empty;
+
     // Cấu hình cổng COM cho relay USB
     public ObservableCollection<string> RelayPortOptions { get; } = new();
 
@@ -143,6 +150,8 @@ public partial class SettingsViewModel : ViewModelBase
         }
 
         ApiRequestExample = "{\n  \"name\": \"Nguyễn Văn An\",\n  \"phone_number\": \"0901234567\"\n}";
+        AlwaysTruePhonesText = string.Join(Environment.NewLine, AuthApiService.LoadAlwaysTruePhones());
+        AlwaysTruePhonesFilePath = AuthApiService.AlwaysTruePhonesFilePath;
     }
 
     public void RefreshStartupState()
@@ -220,6 +229,33 @@ public partial class SettingsViewModel : ViewModelBase
     public void NotifyApiUrlCopied()
     {
         _notify("Đã sao chép địa chỉ API vào bộ nhớ tạm.", false);
+    }
+
+    [RelayCommand]
+    private void SaveAlwaysTruePhones()
+    {
+        if (!_isAdmin())
+        {
+            _notify("Chỉ tài khoản admin mới có quyền cấu hình danh sách số luôn trả về true.", true);
+            return;
+        }
+
+        try
+        {
+            var phones = AuthApiService.ParseAlwaysTruePhones(AlwaysTruePhonesText);
+            AuthApiService.SaveAlwaysTruePhones(phones);
+            AlwaysTruePhonesText = string.Join(Environment.NewLine, phones);
+            AlwaysTruePhonesFilePath = AuthApiService.AlwaysTruePhonesFilePath;
+            _notify(
+                phones.Count == 0
+                    ? "Đã xóa danh sách số luôn trả về true."
+                    : $"Đã lưu {phones.Count} số điện thoại luôn trả về true.",
+                false);
+        }
+        catch (Exception ex)
+        {
+            _notify($"Không thể lưu danh sách số luôn trả về true: {ex.Message}", true);
+        }
     }
 
     private string? GetConfiguredRelayPort()

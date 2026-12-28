@@ -44,8 +44,8 @@ Content-Type: application/json
 
 `HTTP 200 OK`, `Content-Type: application/json; charset=utf-8`
 
-- `true`: tìm thấy học viên theo `phone_number` **và còn hạn** (ngày hết hạn lớn hơn hoặc bằng hôm nay).
-- `false`: học viên **đã hết hạn** hoặc **không tồn tại**.
+- `true`: `phone_number` nằm trong **danh sách số luôn trả về true**, hoặc tìm thấy học viên theo `phone_number` **và còn hạn** (ngày hết hạn lớn hơn hoặc bằng hôm nay).
+- `false`: không nằm trong danh sách số luôn trả về true và học viên **đã hết hạn** hoặc **không tồn tại**.
 
 ```json
 true
@@ -55,10 +55,16 @@ true
 false
 ```
 
+### Danh sách số luôn trả về true
+
+- Nếu `phone_number` trùng một số trong danh sách, API trả về `true` và kích hoạt relay cửa **ngay mà không cần tra CSDL học viên**.
+- Danh sách được lưu tại `%LOCALAPPDATA%\GymManagement\api_always_true_phones.txt` (mỗi dòng một số; có thể phân tách bằng dấu phẩy hoặc chấm phẩy; dòng bắt đầu bằng `#` là ghi chú).
+- Có thể nhập và lưu danh sách ngay trong **Cấu hình & Dữ liệu → 4. API xác minh học viên** (chỉ tài khoản `admin`). Thay đổi có hiệu lực ngay cho request tiếp theo, không cần khởi động lại ứng dụng.
+
 ### Điều khiển relay cửa
 
 - Khi kết quả xác minh là `true`, API kích hoạt relay USB **mở cửa trước khi trả response**.
-- Sau khi response đã được gửi xong, hệ thống chờ **3 giây** rồi tự động đóng relay.
+- Sau khi response đã được gửi xong, hệ thống chờ **6 giây** rồi tự động đóng relay.
 - Kết quả `false` hoặc request lỗi không kích hoạt relay.
 - Trạng thái cửa hiển thị trên sidebar trái (phía trên thông tin tài khoản và nút Đăng xuất): đèn đỏ **Đang đóng**, đèn xanh **Đang mở**.
 - Trong ứng dụng, nhấn **F10** để đóng/mở cửa chủ động.

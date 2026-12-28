@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Text.Json;
@@ -25,8 +26,14 @@ public sealed class AuthApiService : IAsyncDisposable
     public const int MaxPort = 5098;
     public const string VerifyPath = "/api/verify";
     public const string HealthPath = "/api/health";
+    public const int RelayCloseDelaySeconds = 6;
+    public const string AlwaysTruePhonesFileName = "api_always_true_phones.txt";
 
-    private static readonly TimeSpan RelayCloseDelay = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan RelayCloseDelay = TimeSpan.FromSeconds(RelayCloseDelaySeconds);
+    private static readonly object AlwaysTruePhonesFileLock = new();
+
+    public static string AlwaysTruePhonesFilePath =>
+        Path.Combine(DatabaseStorageSettings.AppDataDirectory, AlwaysTruePhonesFileName);
 
     private readonly RelayService _relayService;
     private readonly bool _ownsRelayService;
@@ -176,14 +183,14 @@ public sealed class AuthApiService : IAsyncDisposable
 
             _ = name; // Nhận theo hợp đồng API; việc xác minh dựa trên phone_number.
 
-            bool isValid = IsStudentActive(phoneNumber);
+            bool isValid = IsAllowedPhoneNumber(phoneNumber);
 
             if (isValid)
             {
                 // Xác thực thành công: mở cổng bằng relay TRƯỚC khi trả dữ liệu về.
                 long relayGeneration = await _relayService.OpenAsync();
 
-                // Sau khi response đã gửi đi, chờ 3 giây rồi đóng relay.
+                // Sau khi response đã gửi đi, chờ 6 giây rồi đóng relay.
                 context.Response.OnCompleted(() =>
                 {
                     _relayService.ScheduleClose(RelayCloseDelay, relayGeneration);
@@ -221,6 +228,98 @@ public sealed class AuthApiService : IAsyncDisposable
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Danh sách số điện thoại luôn được trả về true, ưu tiên trước khi tra CSDL.
+    /// Nhập mỗi dòng một số hoặc phân tách bởi dấu phẩy/chấm phẩy; dòng bắt đầu bằng # là ghi chú.
+    /// </summary>
+    public static IReadOnlyList<string> ParseAlwaysTruePhones(string? text)
+    {
+        var phones = new List<string>();
+        if (string.IsNullOrWhiteSpace(text))
+            return phones;
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        string normalizedText = text.Replace("\r\n", "\n").Replace('\r', '\n');
+        foreach (string line in normalizedText.Split('\n'))
+        {
+            string trimmedLine = line.Trim();
+            if (trimmedLine.Length == 0 || trimmedLine.StartsWith('#'))
+                continue;
+
+            foreach (string token in trimmedLine.Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string phone = token.Trim();
+                if (phone.Length > 0 && seen.Add(phone))
+                    phones.Add(phone);
+            }
+        }
+
+        return phones;
+    }
+
+    public static IReadOnlyList<string> LoadAlwaysTruePhones()
+    {
+        try
+        {
+            lock (AlwaysTruePhonesFileLock)
+            {
+                string path = AlwaysTruePhonesFilePath;
+                if (!File.Exists(path))
+                    return Array.Empty<string>();
+
+                return ParseAlwaysTruePhones(File.ReadAllText(path));
+            }
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
+    public static void SaveAlwaysTruePhones(IEnumerable<string> phoneNumbers)
+    {
+        var phones = new List<string>();
+        if (phoneNumbers != null)
+            phones.AddRange(ParseAlwaysTruePhones(string.Join("\n", phoneNumbers)));
+
+        lock (AlwaysTruePhonesFileLock)
+        {
+            string path = AlwaysTruePhonesFilePath;
+            string? directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(directory))
+                Directory.CreateDirectory(directory);
+
+            File.WriteAllLines(path, phones);
+        }
+    }
+
+    public static bool IsAlwaysTruePhone(string? phoneNumber)
+    {
+        if (string.IsNullOrWhiteSpace(phoneNumber))
+            return false;
+
+        string normalizedPhone = phoneNumber.Trim();
+        foreach (string phone in LoadAlwaysTruePhones())
+        {
+            if (string.Equals(phone, normalizedPhone, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Ưu tiên danh sách số luôn trả về true; nếu không có mới tra CSDL học viên.
+    /// </summary>
+    public static bool IsAllowedPhoneNumber(string? phoneNumber)
+    {
+        if (string.IsNullOrWhiteSpace(phoneNumber))
+            return false;
+
+        string normalizedPhone = phoneNumber.Trim();
+        return IsAlwaysTruePhone(normalizedPhone) || IsStudentActive(normalizedPhone);
     }
 
     /// <summary>

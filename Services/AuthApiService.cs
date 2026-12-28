@@ -26,7 +26,7 @@ public sealed class AuthApiService : IAsyncDisposable
     public const int MaxPort = 5098;
     public const string VerifyPath = "/api/verify";
     public const string HealthPath = "/api/health";
-    public const int RelayCloseDelaySeconds = 6;
+    public const int RelayCloseDelaySeconds = 4;
     public const string AlwaysTruePhonesFileName = "api_always_true_phones.txt";
 
     private static readonly TimeSpan RelayCloseDelay = TimeSpan.FromSeconds(RelayCloseDelaySeconds);
@@ -190,7 +190,7 @@ public sealed class AuthApiService : IAsyncDisposable
                 // Xác thực thành công: mở cổng bằng relay TRƯỚC khi trả dữ liệu về.
                 long relayGeneration = await _relayService.OpenAsync();
 
-                // Sau khi response đã gửi đi, chờ 6 giây rồi đóng relay.
+                // Sau khi response đã gửi đi, chờ 4 giây rồi đóng relay.
                 context.Response.OnCompleted(() =>
                 {
                     _relayService.ScheduleClose(RelayCloseDelay, relayGeneration);

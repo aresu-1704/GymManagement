@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.6.0] - 2026-12-28
 
 ### Tính năng mới
 - Thêm **danh sách số điện thoại luôn trả về true** cho API xác minh: nếu `phone_number` trùng danh sách thì trả về `true` và mở cửa ngay mà không cần tra CSDL học viên. Có thể nhập/lưu danh sách trong **Cấu hình & Dữ liệu → 4. API xác minh học viên**; lưu tại `api_always_true_phones.txt` và áp dụng ngay.

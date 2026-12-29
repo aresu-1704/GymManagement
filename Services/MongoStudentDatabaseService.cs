@@ -22,7 +22,7 @@ public sealed class StudentRecord
 
 public interface IStudentDatabaseService
 {
-    string ConfigLocation { get; }
+    string ConfigFilePath { get; }
     string DatabaseName { get; }
     string? ConfigurationError { get; }
 
@@ -92,29 +92,36 @@ public sealed class MongoStudentDatabaseService : IStudentDatabaseService
     private readonly IMongoClient? _client;
     private readonly IMongoCollection<StudentDocument>? _students;
 
-    public string ConfigLocation { get; } = MongoDatabaseSettings.ConfigLocation;
-    public string DatabaseName { get; } = MongoDatabaseSettings.DatabaseName;
+    public string ConfigFilePath { get; }
+    public string DatabaseName { get; }
     public string? ConfigurationError { get; }
 
     public MongoStudentDatabaseService()
     {
-        string? validationError = MongoDatabaseSettings.GetValidationError();
-        if (validationError != null)
-        {
-            ConfigurationError = $"{validationError} Hãy sửa cấu hình trong {ConfigLocation} rồi khởi động lại ứng dụng.";
-            return;
-        }
+        ConfigFilePath = MongoDatabaseSettings.ConfigFilePath;
+        DatabaseName = MongoDatabaseSettings.DefaultDatabaseName;
 
         try
         {
-            _client = GetClient(MongoDatabaseSettings.ConnectionString.Trim());
+            var config = MongoDatabaseSettings.Load();
+            if (!string.IsNullOrWhiteSpace(config.DatabaseName))
+                DatabaseName = config.DatabaseName.Trim();
+
+            string? validationError = MongoDatabaseSettings.Validate(config);
+            if (validationError != null)
+            {
+                ConfigurationError = $"{validationError} Hãy sửa file {ConfigFilePath} rồi khởi động lại ứng dụng.";
+                return;
+            }
+
+            _client = GetClient(config.ConnectionString.Trim());
             _students = _client
                 .GetDatabase(DatabaseName)
                 .GetCollection<StudentDocument>(CollectionName);
         }
         catch (Exception ex)
         {
-            ConfigurationError = $"Cấu hình MongoDB Atlas không hợp lệ trong {ConfigLocation}: {ex.Message}";
+            ConfigurationError = $"Không đọc được file cấu hình MongoDB Atlas ({ConfigFilePath}): {ex.Message}";
         }
     }
 

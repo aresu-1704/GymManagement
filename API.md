@@ -124,7 +124,7 @@ GET http://127.0.0.1:5088/api/health
 
 ## Ghi chú vận hành
 
-- Dữ liệu học viên được lưu trên **MongoDB Atlas** (kết nối được khai báo trực tiếp trong `Services/MongoDatabaseSettings.cs` với các hằng `ConnectionString`, `DatabaseName`). API truy vấn dữ liệu mới nhất từ MongoDB Atlas tại mỗi lần gọi nên phản ánh ngay thay đổi thêm/sửa/xóa/gia hạn trong ứng dụng.
+- Dữ liệu học viên được lưu trên **MongoDB Atlas** (kết nối cấu hình thủ công trong `%LOCALAPPDATA%\GymManagement\mongodb_config.json` với các trường `ConnectionString`, `DatabaseName`). API truy vấn dữ liệu mới nhất từ MongoDB Atlas tại mỗi lần gọi nên phản ánh ngay thay đổi thêm/sửa/xóa/gia hạn trong ứng dụng.
 - ID học viên do MongoDB quản lý (`_id` / `ObjectId`); ứng dụng, UI, API và file Excel không sử dụng ID.
 - Relay USB hỗ trợ cả module **USB HID** (không tạo cổng COM) và module **serial CH340**. HID mặc định nhận dạng NOYITO/LCUS VID `5131` PID `2007` (output report `Report ID 0` + 4 byte lệnh: Kênh 1 mở `A0 01 01 A2`, đóng `A0 01 00 A1`; Kênh 2 mở `A0 02 01 A3`, đóng `A0 02 00 A2`) và dòng USBRelay VID `16C0` PID `05DF` / VID `0519` PID `2018` (feature report `FF`/`FD`). Có thể chọn **Kiểu kết nối relay** (Tự động ưu tiên HID, USB HID, hoặc Cổng COM serial), **Kênh 1 / Kênh 2**, cổng COM và làm mới thiết bị tại **Cấu hình & Dữ liệu → 5. Kết nối & kênh relay USB**; lựa chọn được lưu vào `relay_config.json` và áp dụng ngay.
 - Module serial CH340 dùng cổng serial (mặc định `9600 8N1`); nếu có nhiều cổng hoặc module dùng lệnh khác, tạo file cấu hình tùy chọn `%LOCALAPPDATA%\GymManagement\relay_config.json`:

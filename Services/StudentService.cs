@@ -19,7 +19,7 @@ public class StudentService
     private readonly List<Student> _students = new();
     private readonly Dictionary<Student, ObjectId> _studentIds = new(ReferenceEqualityComparer.Instance);
 
-    public string DatabaseConfigLocation => _database.ConfigLocation;
+    public string DatabaseConfigFilePath => _database.ConfigFilePath;
     public string DatabaseName => _database.DatabaseName;
     public string ConfigurationError => _database.ConfigurationError ?? string.Empty;
     public string? DatabaseError { get; private set; }

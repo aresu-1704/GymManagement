@@ -28,7 +28,7 @@ public partial class SettingsViewModel : ViewModelBase
     public const string AutoRelayPortOption = "Tự động phát hiện";
 
     [ObservableProperty]
-    public partial string MongoConfigLocation { get; set; } = string.Empty;
+    public partial string MongoConfigFilePath { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string MongoStatusText { get; set; } = string.Empty;
@@ -114,7 +114,7 @@ public partial class SettingsViewModel : ViewModelBase
 
     public void Refresh()
     {
-        MongoConfigLocation = MongoDatabaseSettings.ConfigLocation;
+        MongoConfigFilePath = MongoDatabaseSettings.ConfigFilePath;
         RefreshMongoStatus();
         StudentCount = _studentService.GetAll().Count;
         CancelImport();

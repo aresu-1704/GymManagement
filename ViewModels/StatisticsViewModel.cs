@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GymManagement.Models;
 using GymManagement.Services;
 
 namespace GymManagement.ViewModels;
@@ -34,7 +35,7 @@ public class MonthlyBarItem
 public partial class StatisticsViewModel : ViewModelBase
 {
     private readonly StudentService _studentService;
-    private readonly Action<Guid> _openRenew;
+    private readonly Action<Student> _openRenew;
 
     [ObservableProperty]
     public partial MonthOption? SelectedMonth { get; set; }
@@ -65,7 +66,7 @@ public partial class StatisticsViewModel : ViewModelBase
 
     private bool _initializing;
 
-    public StatisticsViewModel(StudentService studentService, Action<Guid> openRenew)
+    public StatisticsViewModel(StudentService studentService, Action<Student> openRenew)
     {
         _studentService = studentService;
         _openRenew = openRenew;
@@ -171,6 +172,6 @@ public partial class StatisticsViewModel : ViewModelBase
     private void RenewNow(StudentItemViewModel? item)
     {
         if (item != null)
-            _openRenew(item.Id);
+            _openRenew(item.Model);
     }
 }

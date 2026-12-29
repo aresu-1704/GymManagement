@@ -8,7 +8,6 @@ public class StudentItemViewModel
 {
     public Student Model { get; }
 
-    public Guid Id => Model.Id;
     public string LastName => Model.LastName;
     public string FirstName => Model.FirstName;
     public string FullName => Model.FullName;

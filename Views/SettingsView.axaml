@@ -8,21 +8,34 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="22" Margin="0,0,12,16">
 
-                <!-- SECTION 1: CẤU HÌNH NƠI LƯU CSDL SQLITE -->
+                <!-- SECTION 1: CSDL MONGODB ATLAS -->
                 <Border Classes="card" Padding="24">
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="1. Nơi lưu CSDL SQLite" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
-                            <TextBlock Text="Toàn bộ dữ liệu học viên được lưu trong file SQLite. Chỉ tài khoản admin mới có quyền xem và thay đổi cấu hình này."
+                            <TextBlock Text="1. Cơ sở dữ liệu MongoDB Atlas" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Toàn bộ dữ liệu học viên được lưu trên MongoDB Atlas và ID do MongoDB quản lý. Kết nối được cấu hình thủ công trong file bên dưới."
                                        Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
 
+                        <Border Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
+                                CornerRadius="10" Padding="14,12">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="Trạng thái kết nối" Classes="label" />
+                                <TextBlock Text="{Binding MongoStatusText}"
+                                           FontSize="13"
+                                           Foreground="#E2E8F0"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
                         <StackPanel Spacing="8">
-                            <TextBlock Text="File CSDL hiện tại" Classes="label" />
+                            <TextBlock Text="File cấu hình MongoDB Atlas (chỉnh sửa thủ công)" Classes="label" />
                             <TextBox Classes="input"
                                      IsReadOnly="True"
-                                     Text="{Binding DatabaseFilePath, Mode=OneWay}"
+                                     Text="{Binding MongoConfigFilePath, Mode=OneWay}"
                                      FontSize="12.5" />
+                            <TextBlock Text="Mở file trên, điền ConnectionString (chuỗi kết nối MongoDB Atlas) và DatabaseName, sau đó khởi động lại ứng dụng. Liên hệ quản trị viên kỹ thuật nếu cần cấu hình Atlas."
+                                       Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
                         </StackPanel>
 
                         <Border Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
@@ -32,42 +45,6 @@
                                 <TextBlock Text="{Binding StudentCount}" FontSize="13" FontWeight="Bold" Foreground="#FCA5A5" />
                             </StackPanel>
                         </Border>
-
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="Thư mục lưu dữ liệu" Classes="label" />
-                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                                <TextBox Grid.Column="0"
-                                         Classes="input"
-                                         Text="{Binding FolderInput}"
-                                         PlaceholderText="Ví dụ: D:\GymData"
-                                         Height="42" />
-                                <Button Grid.Column="1"
-                                        Classes="secondary"
-                                        Content="Lưu đường dẫn"
-                                        Height="42"
-                                        Command="{Binding ApplyFolderFromInputCommand}" />
-                                <Button Grid.Column="2"
-                                        Classes="primary"
-                                        Content="Chọn thư mục..."
-                                        Height="42"
-                                        Click="OnChooseFolderClick" />
-                            </Grid>
-                            <TextBlock Text="Khi đổi thư mục, ứng dụng tạo file GymManagement.db tại thư mục mới và chuyển toàn bộ dữ liệu hiện tại sang đó. Dữ liệu cũ không bị xóa."
-                                       Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
-                        </StackPanel>
-
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                            <Button Classes="ghost"
-                                    Content="Đặt lại thư mục mặc định"
-                                    Height="38"
-                                    Command="{Binding ResetDatabaseFolderCommand}" />
-                            <TextBlock Grid.Column="1"
-                                       VerticalAlignment="Center"
-                                       Classes="muted"
-                                       FontSize="11.5"
-                                       TextTrimming="CharacterEllipsis"
-                                       Text="{Binding DefaultDatabaseFolder, StringFormat={}Mặc định: {0}}" />
-                        </Grid>
                     </StackPanel>
                 </Border>
 
@@ -76,7 +53,7 @@
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
                             <TextBlock Text="2. Nhập / Xuất dữ liệu Excel" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
-                            <TextBlock Text="Dùng Excel để sao lưu hoặc chuyển dữ liệu sang máy khác. Định dạng chuẩn dùng sheet DSHV với 6 cột: ID, Họ, Tên, Số điện thoại, Ngày hết hạn, Ngày đăng ký/gia hạn gần nhất."
+                            <TextBlock Text="Dùng Excel để sao lưu hoặc chuyển dữ liệu sang máy khác. Định dạng chuẩn dùng sheet DSHV với 5 cột: Họ, Tên, Số điện thoại, Ngày hết hạn, Ngày đăng ký/gia hạn gần nhất (không có cột ID)."
                                        Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
 
@@ -84,7 +61,7 @@
                                 CornerRadius="10" Padding="16,12">
                             <StackPanel Spacing="4">
                                 <TextBlock Text="Lưu ý khi nhập từ Excel" FontSize="13" FontWeight="SemiBold" Foreground="#FCA5A5" />
-                                <TextBlock Text="Nhập Excel sẽ thay thế toàn bộ học viên hiện có trong CSDL SQLite bằng dữ liệu trong file được chọn (có bước xác nhận trước khi ghi). File Excel chỉ dùng để nhập/xuất, không phải nơi lưu trữ chính."
+                                <TextBlock Text="Nhập Excel sẽ thay thế toàn bộ học viên hiện có trong MongoDB Atlas bằng dữ liệu trong file được chọn (có bước xác nhận trước khi ghi). File Excel chỉ dùng để nhập/xuất, không phải nơi lưu trữ chính; nếu file có cột ID, cột ID sẽ được bỏ qua."
                                            FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="19" />
                             </StackPanel>
                         </Border>
@@ -97,7 +74,7 @@
                                     Click="OnImportExcelClick">
                                 <StackPanel Spacing="2" HorizontalAlignment="Center">
                                     <TextBlock Text="Nhập từ Excel (.xlsx)" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" />
-                                    <TextBlock Text="Đọc file Excel và cập nhật CSDL SQLite" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Đọc file Excel và cập nhật MongoDB Atlas" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -158,7 +135,7 @@
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
                             <TextBlock Text="4. API xác minh học viên" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
-                            <TextBlock Text="API cục bộ chỉ lắng nghe trên 127.0.0.1 (cùng máy) và tự động cập nhật theo dữ liệu SQLite mới nhất. Chỉ tài khoản admin xem được thông tin này."
+                            <TextBlock Text="API cục bộ chỉ lắng nghe trên 127.0.0.1 (cùng máy) và tự động cập nhật theo dữ liệu MongoDB Atlas mới nhất. Chỉ tài khoản admin xem được thông tin này."
                                        Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
 
@@ -321,7 +298,7 @@
                         <Run Text="{Binding PendingImportFileName}" FontWeight="Bold" Foreground="#F8FAFC" />
                         <Run Text=" có " />
                         <Run Text="{Binding PendingImportCount}" FontWeight="Bold" Foreground="#FCA5A5" />
-                        <Run Text=" học viên. Nhập sẽ thay thế toàn bộ dữ liệu hiện tại trong CSDL SQLite." />
+                        <Run Text=" học viên. Nhập sẽ thay thế toàn bộ dữ liệu hiện tại trong MongoDB Atlas." />
                     </TextBlock>
 
                     <Border Background="#301014" BorderBrush="#991B1B" BorderThickness="1" CornerRadius="9" Padding="12,10">

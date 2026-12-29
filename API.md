@@ -35,7 +35,7 @@ Content-Type: application/json
 | Trường | Kiểu | Bắt buộc | Mô tả |
 | --- | --- | --- | --- |
 | `name` | string | Có trong hợp đồng | Tên học viên; API nhận và không dùng để tra cứu |
-| `phone_number` | string | Có | Số điện thoại dùng để tra cứu học viên trong SQLite |
+| `phone_number` | string | Có | Số điện thoại dùng để tra cứu học viên trên MongoDB Atlas |
 
 - Hỗ trợ thêm alias `phoneNumber` cho `phone_number`.
 - `phone_number` được so khớp chính xác sau khi bỏ khoảng trắng đầu/cuối.
@@ -76,7 +76,7 @@ false
 | `400 Bad Request` | Thiếu hoặc để trống `phone_number` | `{"error":"Thiếu trường phone_number.","fields":["name","phone_number"]}` |
 | `400 Bad Request` | JSON không hợp lệ / không phải object | `{"error":"JSON không hợp lệ."}` |
 | `405 Method Not Allowed` | Gọi sai phương thức (ví dụ `GET /api/verify`) | — |
-| `500 Internal Server Error` | Không đọc được CSDL SQLite | `{"error":"Không thể xác minh dữ liệu học viên.","detail":"..."}` |
+| `500 Internal Server Error` | Không đọc được CSDL MongoDB Atlas hoặc chưa cấu hình kết nối | `{"error":"Không thể xác minh dữ liệu học viên.","detail":"..."}` |
 
 ### Ví dụ
 
@@ -124,7 +124,8 @@ GET http://127.0.0.1:5088/api/health
 
 ## Ghi chú vận hành
 
-- API đọc dữ liệu SQLite mới nhất tại mỗi lần gọi nên phản ánh ngay thay đổi thêm/sửa/xóa/gia hạn hoặc đổi thư mục lưu CSDL.
+- Dữ liệu học viên được lưu trên **MongoDB Atlas** (kết nối cấu hình thủ công trong `%LOCALAPPDATA%\GymManagement\mongodb_config.json` với các trường `ConnectionString`, `DatabaseName`). API truy vấn dữ liệu mới nhất từ MongoDB Atlas tại mỗi lần gọi nên phản ánh ngay thay đổi thêm/sửa/xóa/gia hạn trong ứng dụng.
+- ID học viên do MongoDB quản lý (`_id` / `ObjectId`); ứng dụng, UI, API và file Excel không sử dụng ID.
 - Relay USB hỗ trợ cả module **USB HID** (không tạo cổng COM) và module **serial CH340**. HID mặc định nhận dạng NOYITO/LCUS VID `5131` PID `2007` (output report `Report ID 0` + 4 byte lệnh: Kênh 1 mở `A0 01 01 A2`, đóng `A0 01 00 A1`; Kênh 2 mở `A0 02 01 A3`, đóng `A0 02 00 A2`) và dòng USBRelay VID `16C0` PID `05DF` / VID `0519` PID `2018` (feature report `FF`/`FD`). Có thể chọn **Kiểu kết nối relay** (Tự động ưu tiên HID, USB HID, hoặc Cổng COM serial), **Kênh 1 / Kênh 2**, cổng COM và làm mới thiết bị tại **Cấu hình & Dữ liệu → 5. Kết nối & kênh relay USB**; lựa chọn được lưu vào `relay_config.json` và áp dụng ngay.
 - Module serial CH340 dùng cổng serial (mặc định `9600 8N1`); nếu có nhiều cổng hoặc module dùng lệnh khác, tạo file cấu hình tùy chọn `%LOCALAPPDATA%\GymManagement\relay_config.json`:
   ```json

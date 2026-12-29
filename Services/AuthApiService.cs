@@ -323,8 +323,8 @@ public sealed class AuthApiService : IAsyncDisposable
     }
 
     /// <summary>
-    /// Đọc dữ liệu mới nhất từ SQLite tại thời điểm gọi API để phản ánh ngay các thay đổi
-    /// thêm / sửa / xóa / gia hạn / đổi thư mục lưu CSDL trong ứng dụng.
+    /// Truy vấn dữ liệu mới nhất từ MongoDB Atlas tại thời điểm gọi API để phản ánh ngay các thay đổi
+    /// thêm / sửa / xóa / gia hạn trong ứng dụng.
     /// </summary>
     public static bool IsStudentActive(string? phoneNumber)
     {
@@ -332,9 +332,8 @@ public sealed class AuthApiService : IAsyncDisposable
             return false;
 
         string normalizedPhone = phoneNumber.Trim();
-        var database = new SqliteDatabaseService(DatabaseStorageSettings.GetDatabaseFilePath());
-        var studentService = new StudentService(database);
-        Student? student = studentService.FindByPhoneNumber(normalizedPhone);
+        var database = new MongoStudentDatabaseService();
+        Student? student = database.FindByPhoneNumber(normalizedPhone);
 
         return student != null && student.IsActive(DateTime.Today);
     }

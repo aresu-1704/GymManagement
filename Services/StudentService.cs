@@ -1,4 +1,5 @@
 using GymManagement.Models;
+using MongoDB.Bson;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,17 +15,21 @@ public record DashboardStats(
 
 public class StudentService
 {
-    private SqliteDatabaseService _database;
+    private readonly IStudentDatabaseService _database;
     private readonly List<Student> _students = new();
+    private readonly Dictionary<Student, ObjectId> _studentIds = new(ReferenceEqualityComparer.Instance);
 
-    public string DatabaseFilePath => _database.FilePath;
+    public string DatabaseConfigFilePath => _database.ConfigFilePath;
+    public string DatabaseName => _database.DatabaseName;
+    public string ConfigurationError => _database.ConfigurationError ?? string.Empty;
+    public string? DatabaseError { get; private set; }
 
     public StudentService()
-        : this(new SqliteDatabaseService(DatabaseStorageSettings.GetDatabaseFilePath()))
+        : this(new MongoStudentDatabaseService())
     {
     }
 
-    public StudentService(SqliteDatabaseService database)
+    public StudentService(IStudentDatabaseService database)
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
         Reload();
@@ -32,23 +37,24 @@ public class StudentService
 
     public void Reload()
     {
-        _students.Clear();
-        _students.AddRange(_database.GetAllStudents());
-    }
+        try
+        {
+            var records = _database.GetAll();
+            _students.Clear();
+            _studentIds.Clear();
 
-    /// <summary>
-    /// Đổi CSDL đang dùng. Nếu migrateCurrentData = true, toàn bộ dữ liệu hiện tại
-    /// sẽ được ghi sang CSDL mới trước khi chuyển sang dùng CSDL đó.
-    /// </summary>
-    public void SwitchDatabase(SqliteDatabaseService newDatabase, bool migrateCurrentData = true)
-    {
-        ArgumentNullException.ThrowIfNull(newDatabase);
+            foreach (var record in records)
+            {
+                _students.Add(record.Student);
+                _studentIds[record.Student] = record.Id;
+            }
 
-        if (migrateCurrentData)
-            newDatabase.ReplaceAll(_students);
-
-        _database = newDatabase;
-        Reload();
+            DatabaseError = null;
+        }
+        catch (Exception ex)
+        {
+            DatabaseError = ex.Message;
+        }
     }
 
     /// <summary>
@@ -59,9 +65,15 @@ public class StudentService
         ArgumentNullException.ThrowIfNull(students);
 
         var list = students.ToList();
-        _database.ReplaceAll(list);
+        var records = _database.ReplaceAll(list);
+
         _students.Clear();
-        _students.AddRange(list);
+        _studentIds.Clear();
+        foreach (var record in records)
+        {
+            _students.Add(record.Student);
+            _studentIds[record.Student] = record.Id;
+        }
     }
 
     // Lấy toàn bộ học viên
@@ -72,12 +84,6 @@ public class StudentService
             .ThenBy(s => s.LastName, StringComparer.CurrentCultureIgnoreCase)
             .ToList()
             .AsReadOnly();
-    }
-
-    // Tìm học viên theo ID
-    public Student? FindById(Guid id)
-    {
-        return _students.FirstOrDefault(s => s.Id == id);
     }
 
     // Thêm học viên
@@ -95,8 +101,9 @@ public class StudentService
             throw new InvalidOperationException("Số điện thoại đã được đăng ký!");
         }
 
-        _database.AddStudent(student);
+        var record = _database.Add(student);
         _students.Add(student);
+        _studentIds[student] = record.Id;
     }
 
     // Tìm học viên theo số điện thoại
@@ -127,67 +134,103 @@ public class StudentService
     }
 
     // Cập nhật thông tin học viên
-    public void UpdateStudent(Student student)
+    public void UpdateStudent(
+        Student existing,
+        string lastName,
+        string firstName,
+        string phoneNumber,
+        DateTime expiredDay,
+        DateTime lastRegisterDate)
     {
-        if (student == null)
-            throw new ArgumentNullException(nameof(student));
+        ArgumentNullException.ThrowIfNull(existing);
 
-        var existing = _students.FirstOrDefault(s => s.Id == student.Id);
-
-        if (existing == null)
+        if (!_studentIds.TryGetValue(existing, out var id))
             throw new InvalidOperationException("Không tìm thấy học viên!");
 
-        if (!string.IsNullOrWhiteSpace(student.PhoneNumber) &&
-            _students.Any(s => s.Id != student.Id &&
+        var updated = new Student(
+            lastName,
+            firstName,
+            phoneNumber,
+            expiredDay,
+            lastRegisterDate);
+
+        if (!string.IsNullOrWhiteSpace(updated.PhoneNumber) &&
+            _students.Any(s => !ReferenceEquals(s, existing) &&
                 string.Equals(
                     s.PhoneNumber?.Trim(),
-                    student.PhoneNumber.Trim(),
+                    updated.PhoneNumber.Trim(),
                     StringComparison.OrdinalIgnoreCase)))
         {
             throw new InvalidOperationException("Số điện thoại đã được đăng ký cho học viên khác!");
         }
 
-        existing.UpdateInfo(
-            student.LastName,
-            student.FirstName,
-            student.PhoneNumber,
-            student.ExpiredDay,
-            student.LastRegisterDate);
+        _database.Update(id, updated);
 
-        _database.UpdateStudent(existing);
+        existing.UpdateInfo(
+            updated.LastName,
+            updated.FirstName,
+            updated.PhoneNumber,
+            updated.ExpiredDay,
+            updated.LastRegisterDate);
     }
 
     // Gia hạn học viên theo số tháng
-    public Student RenewStudent(Guid id, int months)
+    public Student RenewStudent(Student student, int months)
     {
-        var existing = _students.FirstOrDefault(s => s.Id == id)
-            ?? throw new InvalidOperationException("Không tìm thấy học viên!");
+        ArgumentNullException.ThrowIfNull(student);
 
-        existing.Renew(months);
-        _database.UpdateStudent(existing);
-        return existing;
+        if (!_studentIds.TryGetValue(student, out var id))
+            throw new InvalidOperationException("Không tìm thấy học viên!");
+
+        DateTime newExpiredDay = student.CalculateRenewedExpiredDay(months);
+        var updated = new Student(
+            student.LastName,
+            student.FirstName,
+            student.PhoneNumber,
+            newExpiredDay,
+            DateTime.Today);
+
+        _database.Update(id, updated);
+        student.Renew(months);
+        return student;
     }
 
     // Gia hạn học viên đến ngày cụ thể
-    public Student RenewStudentToDate(Guid id, DateTime newExpiredDay)
+    public Student RenewStudentToDate(Student student, DateTime newExpiredDay)
     {
-        var existing = _students.FirstOrDefault(s => s.Id == id)
-            ?? throw new InvalidOperationException("Không tìm thấy học viên!");
+        ArgumentNullException.ThrowIfNull(student);
 
-        existing.RenewToDate(newExpiredDay);
-        _database.UpdateStudent(existing);
-        return existing;
+        if (!_studentIds.TryGetValue(student, out var id))
+            throw new InvalidOperationException("Không tìm thấy học viên!");
+
+        var targetDate = newExpiredDay.Date;
+        if (targetDate < DateTime.Today)
+            throw new ArgumentException("Ngày hết hạn mới không được trước ngày hôm nay.");
+
+        var updated = new Student(
+            student.LastName,
+            student.FirstName,
+            student.PhoneNumber,
+            targetDate,
+            DateTime.Today);
+
+        _database.Update(id, updated);
+        student.RenewToDate(targetDate);
+        return student;
     }
 
-    // Xóa học viên theo ID
-    public bool DeleteStudent(Guid id)
+    // Xóa học viên
+    public bool DeleteStudent(Student? student)
     {
-        var student = FindById(id);
         if (student == null)
             return false;
 
-        _database.DeleteStudent(id);
+        if (!_studentIds.TryGetValue(student, out var id))
+            return false;
+
+        _database.Delete(id);
         _students.Remove(student);
+        _studentIds.Remove(student);
         return true;
     }
 
@@ -198,7 +241,7 @@ public class StudentService
         if (student == null)
             return false;
 
-        return DeleteStudent(student.Id);
+        return DeleteStudent(student);
     }
 
     // Thống kê tổng quan cho Dashboard

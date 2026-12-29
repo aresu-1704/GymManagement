@@ -28,16 +28,10 @@ public partial class SettingsViewModel : ViewModelBase
     public const string AutoRelayPortOption = "Tự động phát hiện";
 
     [ObservableProperty]
-    public partial string DatabaseFolder { get; set; } = string.Empty;
+    public partial string MongoConfigFilePath { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string DatabaseFilePath { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string DefaultDatabaseFolder { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string FolderInput { get; set; } = string.Empty;
+    public partial string MongoStatusText { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial int StudentCount { get; set; }
@@ -120,15 +114,30 @@ public partial class SettingsViewModel : ViewModelBase
 
     public void Refresh()
     {
-        DatabaseFilePath = _studentService.DatabaseFilePath;
-        DatabaseFolder = Path.GetDirectoryName(DatabaseFilePath) ?? string.Empty;
-        FolderInput = DatabaseFolder;
-        DefaultDatabaseFolder = DatabaseStorageSettings.DefaultFolder;
+        MongoConfigFilePath = MongoDatabaseSettings.ConfigFilePath;
+        RefreshMongoStatus();
         StudentCount = _studentService.GetAll().Count;
         CancelImport();
         RefreshStartupState();
         RefreshApiState();
         RefreshRelayPortState();
+    }
+
+    private void RefreshMongoStatus()
+    {
+        if (!string.IsNullOrWhiteSpace(_studentService.ConfigurationError))
+        {
+            MongoStatusText = $"Chưa cấu hình MongoDB Atlas. {_studentService.ConfigurationError}";
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_studentService.DatabaseError))
+        {
+            MongoStatusText = $"Không kết nối được MongoDB Atlas: {_studentService.DatabaseError}";
+            return;
+        }
+
+        MongoStatusText = $"Đã kết nối MongoDB Atlas — database: {_studentService.DatabaseName}.";
     }
 
     public void RefreshApiState()
@@ -488,97 +497,8 @@ public partial class SettingsViewModel : ViewModelBase
         _notify("Đã làm mới danh sách thiết bị relay (USB HID và cổng COM).", false);
     }
 
-    [RelayCommand]
-    private void ApplyFolderFromInput()
-    {
-        ApplyDatabaseFolder(FolderInput);
-    }
-
     /// <summary>
-    /// Đổi thư mục lưu CSDL và chuyển toàn bộ dữ liệu hiện tại sang CSDL mới.
-    /// </summary>
-    public void ApplyDatabaseFolder(string folderPath)
-    {
-        if (!_isAdmin())
-        {
-            _notify("Chỉ tài khoản admin mới có quyền cấu hình nơi lưu dữ liệu.", true);
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(folderPath))
-        {
-            _notify("Vui lòng nhập đường dẫn thư mục lưu dữ liệu.", true);
-            return;
-        }
-
-        try
-        {
-            string normalizedFolder = Path.GetFullPath(folderPath.Trim());
-            Directory.CreateDirectory(normalizedFolder);
-
-            string targetPath = Path.Combine(normalizedFolder, DatabaseStorageSettings.DatabaseFileName);
-            if (string.Equals(
-                    Path.GetFullPath(_studentService.DatabaseFilePath),
-                    Path.GetFullPath(targetPath),
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                DatabaseStorageSettings.SaveFolder(normalizedFolder);
-                Refresh();
-                _notify("Đang sử dụng CSDL tại thư mục này.", false);
-                return;
-            }
-
-            var newDatabase = new SqliteDatabaseService(targetPath);
-            _studentService.SwitchDatabase(newDatabase, migrateCurrentData: true);
-            DatabaseStorageSettings.SaveFolder(normalizedFolder);
-
-            Refresh();
-            _onDataChanged();
-            _notify($"Đã chuyển nơi lưu CSDL đến {normalizedFolder} và mang theo toàn bộ dữ liệu.", false);
-        }
-        catch (Exception ex)
-        {
-            _notify($"Không thể đổi thư mục lưu CSDL: {ex.Message}", true);
-        }
-    }
-
-    [RelayCommand]
-    private void ResetDatabaseFolder()
-    {
-        if (!_isAdmin())
-        {
-            _notify("Chỉ tài khoản admin mới có quyền cấu hình nơi lưu dữ liệu.", true);
-            return;
-        }
-
-        try
-        {
-            string defaultFolder = DatabaseStorageSettings.DefaultFolder;
-            Directory.CreateDirectory(defaultFolder);
-            string targetPath = Path.Combine(defaultFolder, DatabaseStorageSettings.DatabaseFileName);
-
-            if (!string.Equals(
-                    Path.GetFullPath(_studentService.DatabaseFilePath),
-                    Path.GetFullPath(targetPath),
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                var newDatabase = new SqliteDatabaseService(targetPath);
-                _studentService.SwitchDatabase(newDatabase, migrateCurrentData: true);
-            }
-
-            DatabaseStorageSettings.ClearSavedFolder();
-            Refresh();
-            _onDataChanged();
-            _notify("Đã đặt lại thư mục lưu CSDL về mặc định.", false);
-        }
-        catch (Exception ex)
-        {
-            _notify($"Không thể đặt lại thư mục lưu CSDL: {ex.Message}", true);
-        }
-    }
-
-    /// <summary>
-    /// Đọc file Excel và mở hộp thoại xác nhận trước khi ghi đè dữ liệu SQLite.
+    /// Đọc file Excel và mở hộp thoại xác nhận trước khi ghi đè dữ liệu MongoDB Atlas.
     /// </summary>
     public void PrepareImport(string excelPath)
     {
@@ -623,7 +543,7 @@ public partial class SettingsViewModel : ViewModelBase
             CancelImport();
             Refresh();
             _onDataChanged();
-            _notify($"Đã nhập {count} học viên từ {fileName} vào CSDL SQLite.", false);
+            _notify($"Đã nhập {count} học viên từ {fileName} vào MongoDB Atlas.", false);
         }
         catch (Exception ex)
         {

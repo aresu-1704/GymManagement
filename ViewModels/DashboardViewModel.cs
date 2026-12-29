@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GymManagement.Models;
 using GymManagement.Services;
 
 namespace GymManagement.ViewModels;
@@ -11,7 +12,7 @@ public partial class DashboardViewModel : ViewModelBase
 {
     private readonly StudentService _studentService;
     private readonly Action _goToStudentsAdd;
-    private readonly Action<Guid?> _goToRenew;
+    private readonly Action<Student?> _goToRenew;
     private readonly Action _goToStatistics;
 
     [ObservableProperty]
@@ -47,7 +48,7 @@ public partial class DashboardViewModel : ViewModelBase
     public DashboardViewModel(
         StudentService studentService,
         Action goToStudentsAdd,
-        Action<Guid?> goToRenew,
+        Action<Student?> goToRenew,
         Action goToStatistics)
     {
         _studentService = studentService;
@@ -100,7 +101,7 @@ public partial class DashboardViewModel : ViewModelBase
     private void RenewStudent(StudentItemViewModel? item)
     {
         if (item != null)
-            _goToRenew(item.Id);
+            _goToRenew(item.Model);
     }
 
     [RelayCommand]

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GymManagement.Models;
 using GymManagement.Services;
 
 namespace GymManagement.ViewModels;
@@ -87,7 +88,7 @@ public partial class RenewViewModel : ViewModelBase
         Refresh();
     }
 
-    partial void OnSearchTextChanged(string value) => LoadChoices(SelectedStudent?.Id);
+    partial void OnSearchTextChanged(string value) => LoadChoices(SelectedStudent?.Model);
 
     partial void OnSelectedStudentChanged(StudentItemViewModel? value)
     {
@@ -113,20 +114,20 @@ public partial class RenewViewModel : ViewModelBase
     partial void OnCustomMonthsTextChanged(string value) => UpdatePreview();
     partial void OnSpecificDateChanged(DateTimeOffset? value) => UpdatePreview();
 
-    public void Refresh(Guid? selectStudentId = null)
+    public void Refresh(Student? selectStudent = null)
     {
-        LoadChoices(selectStudentId ?? SelectedStudent?.Id);
+        LoadChoices(selectStudent ?? SelectedStudent?.Model);
         UpdatePreview();
     }
 
-    public void SelectStudentById(Guid id)
+    public void SelectStudent(Student student)
     {
         SearchText = string.Empty;
-        LoadChoices(id);
+        LoadChoices(student);
         UpdatePreview();
     }
 
-    private void LoadChoices(Guid? preferredId)
+    private void LoadChoices(Student? preferredStudent)
     {
         var today = DateTime.Today;
         var list = string.IsNullOrWhiteSpace(SearchText)
@@ -139,9 +140,9 @@ public partial class RenewViewModel : ViewModelBase
 
         IsEmptyList = StudentChoices.Count == 0;
 
-        if (preferredId.HasValue)
+        if (preferredStudent != null)
         {
-            SelectedStudent = StudentChoices.FirstOrDefault(s => s.Id == preferredId.Value)
+            SelectedStudent = StudentChoices.FirstOrDefault(s => ReferenceEquals(s.Model, preferredStudent))
                 ?? StudentChoices.FirstOrDefault();
         }
         else if (SelectedStudent == null)
@@ -239,7 +240,7 @@ public partial class RenewViewModel : ViewModelBase
             return;
         }
 
-        var id = SelectedStudent.Id;
+        var student = SelectedStudent.Model;
         var name = SelectedStudent.FullName;
         bool isDateMode = SelectedMode == "date";
         int months = 0;
@@ -278,19 +279,19 @@ public partial class RenewViewModel : ViewModelBase
         }
 
         _requireSecondaryPassword("gia hạn học viên", () =>
-            ExecuteRenew(id, name, isDateMode, months, targetDate));
+            ExecuteRenew(student, name, isDateMode, months, targetDate));
     }
 
-    private void ExecuteRenew(Guid id, string name, bool isDateMode, int months, DateTime targetDate)
+    private void ExecuteRenew(Student student, string name, bool isDateMode, int months, DateTime targetDate)
     {
         try
         {
-            Models.Student updated = isDateMode
-                ? _studentService.RenewStudentToDate(id, targetDate)
-                : _studentService.RenewStudent(id, months);
+            Student updated = isDateMode
+                ? _studentService.RenewStudentToDate(student, targetDate)
+                : _studentService.RenewStudent(student, months);
 
             _onDataChanged();
-            SelectStudentById(updated.Id);
+            SelectStudent(updated);
             _notify($"Đã gia hạn thành công cho {name}. Hạn mới: {updated.ExpiredDay:dd/MM/yyyy}.", false);
         }
         catch (Exception ex)

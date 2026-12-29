@@ -5,8 +5,6 @@ namespace GymManagement.Models;
 
 public class Student
 {
-    public Guid Id { get; private set; }
-
     public string LastName { get; private set; }
     public string FirstName { get; private set; }
     public string PhoneNumber { get; private set; }
@@ -22,23 +20,7 @@ public class Student
         string phoneNumber,
         DateTime expiredDay,
         DateTime lastRegisterDate)
-        : this(Guid.NewGuid(), lastName, firstName, phoneNumber, expiredDay, lastRegisterDate)
     {
-    }
-
-    public Student(
-        Guid id,
-        string lastName,
-        string firstName,
-        string phoneNumber,
-        DateTime expiredDay,
-        DateTime lastRegisterDate)
-    {
-        if (id == Guid.Empty)
-            id = Guid.NewGuid();
-
-        Id = id;
-
         if (string.IsNullOrWhiteSpace(firstName))
             throw new ArgumentException("Tên học viên không được để trống.");
 

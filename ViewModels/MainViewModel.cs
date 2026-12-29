@@ -1,12 +1,10 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GymManagement.Models;
 using GymManagement.Services;
 
 namespace GymManagement.ViewModels;
@@ -127,23 +125,7 @@ public partial class MainViewModel : ViewModelBase
         _relayService = relayService ?? new RelayService();
         _relayService.StateChanged += OnRelayStateChanged;
 
-        SqliteDatabaseService database;
-        try
-        {
-            database = new SqliteDatabaseService(DatabaseStorageSettings.GetDatabaseFilePath());
-        }
-        catch
-        {
-            // Nếu thư mục cấu hình không truy cập được, quay về thư mục mặc định
-            database = new SqliteDatabaseService(
-                Path.Combine(DatabaseStorageSettings.DefaultFolder, DatabaseStorageSettings.DatabaseFileName));
-        }
-
-        _studentService = new StudentService(database);
-
-        // Lần đầu chuyển từ Excel sang SQLite: tự nhập dữ liệu từ file Excel cũ nếu có
-        if (database.WasNewlyCreated)
-            TryMigrateLegacyExcel();
+        _studentService = new StudentService();
 
         LoginVM = new LoginViewModel(OnLoginSucceeded);
         DashboardVM = new DashboardViewModel(
@@ -228,48 +210,6 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private void TryMigrateLegacyExcel()
-    {
-        var candidates = new List<string>();
-
-        try
-        {
-            string settingPath = DatabaseStorageSettings.LegacyExcelPathSetting;
-            if (File.Exists(settingPath))
-            {
-                string savedPath = File.ReadAllText(settingPath).Trim();
-                if (!string.IsNullOrWhiteSpace(savedPath))
-                    candidates.Add(savedPath);
-            }
-        }
-        catch
-        {
-            // Bỏ qua lỗi đọc cấu hình Excel cũ
-        }
-
-        candidates.Add(Path.Combine(DatabaseStorageSettings.DefaultFolder, "DSHV.xlsx"));
-
-        foreach (var path in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            if (!File.Exists(path))
-                continue;
-
-            try
-            {
-                var imported = ExcelTransferService.ReadStudents(path);
-                if (imported.Count > 0)
-                {
-                    _studentService.ReplaceAllStudents(imported);
-                    break;
-                }
-            }
-            catch
-            {
-                // File Excel cũ lỗi hoặc không đúng định dạng: bỏ qua để app vẫn khởi động
-            }
-        }
-    }
-
     partial void OnIsErrorNotificationChanged(bool value)
     {
         OnPropertyChanged(nameof(NotificationBackground));
@@ -312,11 +252,11 @@ public partial class MainViewModel : ViewModelBase
         SettingsVM.Refresh();
     }
 
-    private void OpenRenewForStudent(Guid? studentId)
+    private void OpenRenewForStudent(Student? student)
     {
         Navigate("renew");
-        if (studentId.HasValue)
-            RenewVM.SelectStudentById(studentId.Value);
+        if (student != null)
+            RenewVM.SelectStudent(student);
         else
             RenewVM.Refresh();
     }
@@ -359,7 +299,7 @@ public partial class MainViewModel : ViewModelBase
                 break;
             case "settings":
                 PageTitle = "Cấu hình & Dữ liệu";
-                PageSubtitle = "CSDL SQLite, Excel, khởi động cùng Windows và API xác minh";
+                PageSubtitle = "MongoDB Atlas, Excel, khởi động cùng Windows và API xác minh";
                 SettingsVM.Refresh();
                 CurrentPage = SettingsVM;
                 break;

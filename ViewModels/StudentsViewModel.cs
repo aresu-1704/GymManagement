@@ -11,12 +11,12 @@ namespace GymManagement.ViewModels;
 public partial class StudentsViewModel : ViewModelBase
 {
     private readonly StudentService _studentService;
-    private readonly Action<Guid> _openRenew;
+    private readonly Action<Student> _openRenew;
     private readonly Action<string, bool> _notify;
     private readonly Action _onDataChanged;
     private readonly Action<string, Action> _requireSecondaryPassword;
 
-    private Guid? _editingStudentId;
+    private Student? _editingStudent;
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = string.Empty;
@@ -111,7 +111,7 @@ public partial class StudentsViewModel : ViewModelBase
 
     public StudentsViewModel(
         StudentService studentService,
-        Action<Guid> openRenew,
+        Action<Student> openRenew,
         Action<string, bool> notify,
         Action onDataChanged,
         Action<string, Action>? requireSecondaryPassword = null)
@@ -227,7 +227,7 @@ public partial class StudentsViewModel : ViewModelBase
     [RelayCommand]
     public void OpenAddForm()
     {
-        _editingStudentId = null;
+        _editingStudent = null;
         IsEditMode = false;
         FormTitle = "Thêm học viên mới";
         FormLastName = string.Empty;
@@ -252,7 +252,7 @@ public partial class StudentsViewModel : ViewModelBase
 
         if (item == null) return;
 
-        _editingStudentId = item.Id;
+        _editingStudent = item.Model;
         IsEditMode = true;
         FormTitle = "Chỉnh sửa thông tin học viên";
         FormLastName = item.LastName;
@@ -301,27 +301,19 @@ public partial class StudentsViewModel : ViewModelBase
         }
 
         Student studentToSave;
-        bool isEdit = IsEditMode && _editingStudentId.HasValue;
+        bool isEdit = IsEditMode && _editingStudent != null;
 
         try
         {
             var expired = FormExpiredDay.Value.DateTime.Date;
             var registered = FormLastRegisterDate.Value.DateTime.Date;
 
-            studentToSave = isEdit
-                ? new Student(
-                    _editingStudentId!.Value,
-                    FormLastName,
-                    FormFirstName,
-                    FormPhoneNumber,
-                    expired,
-                    registered)
-                : new Student(
-                    FormLastName,
-                    FormFirstName,
-                    FormPhoneNumber,
-                    expired,
-                    registered);
+            studentToSave = new Student(
+                FormLastName,
+                FormFirstName,
+                FormPhoneNumber,
+                expired,
+                registered);
         }
         catch (Exception ex)
         {
@@ -333,16 +325,23 @@ public partial class StudentsViewModel : ViewModelBase
             ? "cập nhật thông tin học viên"
             : "thêm học viên mới";
 
-        _requireSecondaryPassword(actionDescription, () => ExecuteSaveStudent(studentToSave, isEdit));
+        var editingStudent = isEdit ? _editingStudent : null;
+        _requireSecondaryPassword(actionDescription, () => ExecuteSaveStudent(studentToSave, editingStudent));
     }
 
-    private void ExecuteSaveStudent(Student studentToSave, bool isEdit)
+    private void ExecuteSaveStudent(Student studentToSave, Student? editingStudent)
     {
         try
         {
-            if (isEdit)
+            if (editingStudent != null)
             {
-                _studentService.UpdateStudent(studentToSave);
+                _studentService.UpdateStudent(
+                    editingStudent,
+                    studentToSave.LastName,
+                    studentToSave.FirstName,
+                    studentToSave.PhoneNumber,
+                    studentToSave.ExpiredDay,
+                    studentToSave.LastRegisterDate);
                 IsFormOpen = false;
                 _onDataChanged();
                 _notify($"Đã cập nhật thông tin học viên {studentToSave.FullName}.", false);
@@ -402,11 +401,10 @@ public partial class StudentsViewModel : ViewModelBase
     private void ExecuteDeleteStudent(StudentItemViewModel target)
     {
         var name = target.FullName;
-        var id = target.Id;
 
         try
         {
-            if (_studentService.DeleteStudent(id))
+            if (_studentService.DeleteStudent(target.Model))
             {
                 IsDeleteDialogOpen = false;
                 StudentToDelete = null;
@@ -432,7 +430,7 @@ public partial class StudentsViewModel : ViewModelBase
     private void RenewStudent(StudentItemViewModel? item)
     {
         if (item != null)
-            _openRenew(item.Id);
+            _openRenew(item.Model);
     }
 
     private void ShowFormError(string message)

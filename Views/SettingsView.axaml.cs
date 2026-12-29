@@ -43,27 +43,6 @@ public partial class SettingsView : UserControl
         }
     }
 
-    private async void OnChooseFolderClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is not SettingsViewModel vm)
-            return;
-
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel == null)
-            return;
-
-        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = "Chọn thư mục lưu CSDL SQLite",
-            AllowMultiple = false
-        });
-
-        var folder = folders.FirstOrDefault();
-        var path = folder?.TryGetLocalPath();
-        if (!string.IsNullOrWhiteSpace(path))
-            vm.ApplyDatabaseFolder(path);
-    }
-
     private async void OnImportExcelClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not SettingsViewModel vm)

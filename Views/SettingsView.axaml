@@ -13,7 +13,7 @@
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
                             <TextBlock Text="1. Cơ sở dữ liệu MongoDB Atlas" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
-                            <TextBlock Text="Toàn bộ dữ liệu học viên được lưu trên MongoDB Atlas và ID do MongoDB quản lý. Kết nối được cấu hình thủ công trong file bên dưới."
+                            <TextBlock Text="Toàn bộ dữ liệu học viên được lưu trên MongoDB Atlas và ID do MongoDB quản lý. Kết nối được khai báo trực tiếp trong mã nguồn ứng dụng."
                                        Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
 
@@ -29,12 +29,12 @@
                         </Border>
 
                         <StackPanel Spacing="8">
-                            <TextBlock Text="File cấu hình MongoDB Atlas (chỉnh sửa thủ công)" Classes="label" />
+                            <TextBlock Text="Vị trí cấu hình MongoDB Atlas (trong mã nguồn)" Classes="label" />
                             <TextBox Classes="input"
                                      IsReadOnly="True"
-                                     Text="{Binding MongoConfigFilePath, Mode=OneWay}"
+                                     Text="{Binding MongoConfigLocation, Mode=OneWay}"
                                      FontSize="12.5" />
-                            <TextBlock Text="Mở file trên, điền ConnectionString (chuỗi kết nối MongoDB Atlas) và DatabaseName, sau đó khởi động lại ứng dụng. Liên hệ quản trị viên kỹ thuật nếu cần cấu hình Atlas."
+                            <TextBlock Text="Mở file trên, sửa ConnectionString (chuỗi kết nối MongoDB Atlas) và DatabaseName trong lớp MongoDatabaseSettings, sau đó build và chạy lại ứng dụng."
                                        Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
                         </StackPanel>
 

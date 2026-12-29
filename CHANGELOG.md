@@ -5,7 +5,7 @@
 ### Thay đổi
 - Chuyển toàn bộ lưu trữ từ SQLite cục bộ sang **MongoDB Atlas**; loại bỏ hoàn toàn logic SQLite và không tự động migrate dữ liệu SQLite cũ.
 - MongoDB Atlas quản lý ID học viên (`_id` / `ObjectId`); bỏ ID khỏi model `Student`, giao diện, API và file Excel.
-- Cấu hình kết nối MongoDB Atlas thủ công tại `%LOCALAPPDATA%\GymManagement\mongodb_config.json` (trường `ConnectionString`, `DatabaseName`).
+- Cấu hình kết nối MongoDB Atlas khai báo trực tiếp trong mã nguồn tại `Services/MongoDatabaseSettings.cs` (hằng `ConnectionString`, `DatabaseName`).
 - Giữ nguyên nhập/xuất Excel: file xuất mới dùng sheet `DSHV` với 5 cột (Họ, Tên, Số điện thoại, Ngày hết hạn, Ngày đăng ký/gia hạn gần nhất), không có cột ID; nhập Excel tự bỏ qua cột ID nếu gặp file cũ.
 - Bỏ chức năng cấu hình thay đổi thư mục lưu CSDL trong mục admin; hiển thị trạng thái kết nối MongoDB Atlas.
 

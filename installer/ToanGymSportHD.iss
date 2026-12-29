@@ -1,5 +1,5 @@
 ﻿#ifndef MyAppVersion
-  #define MyAppVersion "1.6.3"
+  #define MyAppVersion "2.0.0"
 #endif
 
 #define MyAppName "Toàn Gym Sport HD"

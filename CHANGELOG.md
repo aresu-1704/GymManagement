@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.0.0] - 2026-12-30
 
 ### Thay đổi
 - Chuyển toàn bộ lưu trữ từ SQLite cục bộ sang **MongoDB Atlas**; loại bỏ hoàn toàn logic SQLite và không tự động migrate dữ liệu SQLite cũ.

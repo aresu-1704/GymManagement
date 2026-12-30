@@ -15,7 +15,7 @@
                         <TextBox Grid.Column="0"
                                  Classes="input"
                                  Text="{Binding SearchText}"
-                                 PlaceholderText="Tìm kiếm học viên theo họ tên..."
+                                 PlaceholderText="Tìm kiếm theo họ tên hoặc số điện thoại..."
                                  Height="40" />
                         <Button Grid.Column="1"
                                 Classes="ghost"

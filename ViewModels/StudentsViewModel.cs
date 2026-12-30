@@ -194,7 +194,7 @@ public partial class StudentsViewModel : ViewModelBase
         var today = DateTime.Today;
         var source = string.IsNullOrWhiteSpace(SearchText)
             ? _studentService.GetAll().ToList()
-            : _studentService.FindByName(SearchText);
+            : _studentService.Search(SearchText);
 
         var filtered = SelectedFilter switch
         {

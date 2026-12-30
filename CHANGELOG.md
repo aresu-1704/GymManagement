@@ -7,6 +7,7 @@
 
 ### Tính năng mới
 - Thêm chức năng **cộng thêm số ngày vào ngày hết hạn cho tất cả học viên** (bù ngày nghỉ lễ) tại **Cấu hình & Dữ liệu → 3. Cộng ngày hạn cho tất cả học viên**, chỉ tài khoản admin được thực hiện và có bước xác nhận.
+- Các ô tìm kiếm ở **Học viên** và **Gia hạn** hỗ trợ tìm theo **họ tên hoặc số điện thoại** (nhập một phần hoặc đầy đủ, có thể có khoảng trắng hoặc tiền tố `+84`).
 
 ## [2.0.0] - 2026-12-30
 

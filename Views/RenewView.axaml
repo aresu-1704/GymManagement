@@ -11,13 +11,13 @@
             <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
                 <StackPanel Grid.Row="0" Spacing="2">
                     <TextBlock Text="Chọn học viên" Classes="section-title" />
-                    <TextBlock Text="Tìm theo họ tên và chọn người cần gia hạn" Classes="muted" />
+                    <TextBlock Text="Tìm theo họ tên hoặc số điện thoại và chọn người cần gia hạn" Classes="muted" />
                 </StackPanel>
 
                 <TextBox Grid.Row="1"
                          Classes="input"
                          Text="{Binding SearchText}"
-                         PlaceholderText="Tìm tên học viên..."
+                         PlaceholderText="Tìm tên hoặc số điện thoại..."
                          Height="38" />
 
                 <Grid Grid.Row="2">

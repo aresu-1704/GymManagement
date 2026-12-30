@@ -132,7 +132,7 @@ public partial class RenewViewModel : ViewModelBase
         var today = DateTime.Today;
         var list = string.IsNullOrWhiteSpace(SearchText)
             ? _studentService.GetAll().ToList()
-            : _studentService.FindByName(SearchText);
+            : _studentService.Search(SearchText);
 
         StudentChoices.Clear();
         foreach (var s in list)

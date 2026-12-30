@@ -133,6 +133,42 @@ public class StudentService
             .ToList();
     }
 
+    // Tìm học viên theo họ tên hoặc số điện thoại (hỗ trợ nhập một phần, có/không khoảng trắng)
+    public List<Student> Search(string keyword)
+    {
+        if (string.IsNullOrWhiteSpace(keyword))
+            return GetAll().ToList();
+
+        string trimmed = keyword.Trim();
+        bool containsLetter = trimmed.Any(char.IsLetter);
+        string phoneDigits = containsLetter
+            ? string.Empty
+            : new string(trimmed.Where(char.IsDigit).ToArray());
+
+        if (phoneDigits.Length == 11 && phoneDigits.StartsWith("84", StringComparison.Ordinal))
+            phoneDigits = "0" + phoneDigits[2..];
+
+        return _students
+            .Where(s =>
+            {
+                if (s.FullName.Contains(trimmed, StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                string phone = s.PhoneNumber ?? string.Empty;
+                if (phone.Length == 0)
+                    return false;
+
+                if (phone.Contains(trimmed, StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                return phoneDigits.Length > 0 &&
+                       phone.Contains(phoneDigits, StringComparison.Ordinal);
+            })
+            .OrderBy(s => s.FirstName, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(s => s.LastName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
     // Cập nhật thông tin học viên
     public void UpdateStudent(
         Student existing,

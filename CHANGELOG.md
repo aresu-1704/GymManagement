@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.1.0] - 2026-12-31
 
 ### Sửa lỗi
 - Sửa lỗi API xác minh trả về `false` với học viên hết hạn trong hôm nay do ngày hết hạn bị lệch múi giờ khi lưu/đọc trên MongoDB Atlas; tương thích dữ liệu cũ đã lưu.

@@ -219,6 +219,59 @@ public class StudentService
         return student;
     }
 
+    /// <summary>
+    /// Cộng thêm số ngày vào ngày hết hạn của tất cả học viên (ví dụ bù ngày nghỉ lễ).
+    /// Không thay đổi ngày đăng ký/gia hạn gần nhất.
+    /// </summary>
+    public int AddDaysToAllStudents(int days)
+    {
+        if (days <= 0)
+            throw new ArgumentException("Số ngày cộng thêm phải là số nguyên dương.", nameof(days));
+
+        if (_students.Count == 0)
+            return 0;
+
+        var pending = new List<(Student Existing, StudentRecord Record)>(_students.Count);
+        foreach (var existing in _students)
+        {
+            if (!_studentIds.TryGetValue(existing, out var id))
+                throw new InvalidOperationException("Không tìm thấy học viên!");
+
+            DateTime newExpiredDay;
+            try
+            {
+                newExpiredDay = existing.ExpiredDay.Date.AddDays(days);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                throw new ArgumentException("Số ngày cộng thêm quá lớn.", nameof(days));
+            }
+
+            var updated = new Student(
+                existing.LastName,
+                existing.FirstName,
+                existing.PhoneNumber,
+                newExpiredDay,
+                existing.LastRegisterDate);
+
+            pending.Add((existing, new StudentRecord(id, updated)));
+        }
+
+        _database.UpdateMany(pending.Select(p => p.Record));
+
+        foreach (var (existing, record) in pending)
+        {
+            existing.UpdateInfo(
+                record.Student.LastName,
+                record.Student.FirstName,
+                record.Student.PhoneNumber,
+                record.Student.ExpiredDay,
+                record.Student.LastRegisterDate);
+        }
+
+        return pending.Count;
+    }
+
     // Xóa học viên
     public bool DeleteStudent(Student? student)
     {

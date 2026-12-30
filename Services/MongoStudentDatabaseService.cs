@@ -29,6 +29,7 @@ public interface IStudentDatabaseService
     List<StudentRecord> GetAll();
     StudentRecord Add(Student student);
     void Update(ObjectId id, Student student);
+    void UpdateMany(IEnumerable<StudentRecord> records);
     void Delete(ObjectId id);
     List<StudentRecord> ReplaceAll(IEnumerable<Student> students);
     Student? FindByPhoneNumber(string phoneNumber);
@@ -61,8 +62,8 @@ internal sealed class StudentDocument
             LastName = student.LastName ?? string.Empty,
             FirstName = student.FirstName ?? string.Empty,
             PhoneNumber = student.PhoneNumber ?? string.Empty,
-            ExpiredDay = student.ExpiredDay.Date,
-            LastRegisterDate = student.LastRegisterDate.Date
+            ExpiredDay = ToStorageDate(student.ExpiredDay),
+            LastRegisterDate = ToStorageDate(student.LastRegisterDate)
         };
     }
 
@@ -72,8 +73,24 @@ internal sealed class StudentDocument
             LastName,
             FirstName,
             PhoneNumber,
-            ExpiredDay.Date,
-            LastRegisterDate.Date);
+            FromStorageDate(ExpiredDay),
+            FromStorageDate(LastRegisterDate));
+    }
+
+    // MongoDB lưu DateTime dạng UTC. Lưu nửa đêm UTC để giữ nguyên ngày theo lịch,
+    // tránh bị lùi/tiến 1 ngày khi đọc lại theo múi giờ địa phương.
+    private static DateTime ToStorageDate(DateTime date)
+        => DateTime.SpecifyKind(date.Date, DateTimeKind.Utc);
+
+    // Tương thích dữ liệu cũ từng lưu nửa đêm giờ địa phương dưới dạng UTC:
+    // khi đó TimeOfDay khác 0 nên quy đổi về giờ địa phương để lấy đúng ngày.
+    private static DateTime FromStorageDate(DateTime value)
+    {
+        if (value.TimeOfDay == TimeSpan.Zero)
+            return DateTime.SpecifyKind(value.Date, DateTimeKind.Unspecified);
+
+        DateTime utcValue = DateTime.SpecifyKind(value, DateTimeKind.Utc);
+        return DateTime.SpecifyKind(utcValue.ToLocalTime().Date, DateTimeKind.Unspecified);
     }
 }
 
@@ -230,6 +247,54 @@ public sealed class MongoStudentDatabaseService : IStudentDatabaseService
 
         if (result.MatchedCount == 0)
             throw new InvalidOperationException("Không tìm thấy học viên trong CSDL.");
+    }
+
+    public void UpdateMany(IEnumerable<StudentRecord> records)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        var collection = GetCollection();
+        var list = records.ToList();
+        if (list.Count == 0)
+            return;
+
+        var models = new List<WriteModel<StudentDocument>>(list.Count);
+        foreach (var record in list)
+        {
+            var document = StudentDocument.FromStudent(record.Student);
+            document.Id = record.Id;
+            models.Add(new ReplaceOneModel<StudentDocument>(
+                Builders<StudentDocument>.Filter.Eq(d => d.Id, record.Id),
+                document));
+        }
+
+        try
+        {
+            using var session = _client!.StartSession();
+            session.StartTransaction();
+            try
+            {
+                collection.BulkWrite(session, models, new BulkWriteOptions { IsOrdered = true });
+                session.CommitTransaction();
+            }
+            catch
+            {
+                try
+                {
+                    session.AbortTransaction();
+                }
+                catch
+                {
+                    // Bỏ qua lỗi hủy transaction
+                }
+
+                throw;
+            }
+        }
+        catch (MongoException ex)
+        {
+            throw new InvalidOperationException(
+                $"Không thể cập nhật danh sách học viên trên MongoDB Atlas: {ex.Message}", ex);
+        }
     }
 
     public void Delete(ObjectId id)

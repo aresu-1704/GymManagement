@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Sửa lỗi
+- Sửa lỗi API xác minh trả về `false` với học viên hết hạn trong hôm nay do ngày hết hạn bị lệch múi giờ khi lưu/đọc trên MongoDB Atlas; tương thích dữ liệu cũ đã lưu.
+
+### Tính năng mới
+- Thêm chức năng **cộng thêm số ngày vào ngày hết hạn cho tất cả học viên** (bù ngày nghỉ lễ) tại **Cấu hình & Dữ liệu → 3. Cộng ngày hạn cho tất cả học viên**, chỉ tài khoản admin được thực hiện và có bước xác nhận.
+
 ## [2.0.0] - 2026-12-30
 
 ### Thay đổi

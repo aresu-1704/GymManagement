@@ -14,7 +14,7 @@ API cục bộ được khởi động tự động khi mở ứng dụng **Toà
 | Xác thực | Không yêu cầu |
 | CORS | Cho phép mọi origin/phương thức/header |
 
-Địa chỉ chính xác đang dùng được hiển thị trong ứng dụng: **Cấu hình & Dữ liệu → 4. API xác minh học viên** (chỉ tài khoản `admin`).
+Địa chỉ chính xác đang dùng được hiển thị trong ứng dụng: **Cấu hình & Dữ liệu → 5. API xác minh học viên** (chỉ tài khoản `admin`).
 
 ## 1. Xác minh học viên
 
@@ -44,7 +44,7 @@ Content-Type: application/json
 
 `HTTP 200 OK`, `Content-Type: application/json; charset=utf-8`
 
-- `true`: `phone_number` nằm trong **danh sách số luôn trả về true**, hoặc tìm thấy học viên theo `phone_number` **và còn hạn** (ngày hết hạn lớn hơn hoặc bằng hôm nay).
+- `true`: `phone_number` nằm trong **danh sách số luôn trả về true**, hoặc tìm thấy học viên theo `phone_number` **và còn hạn** (ngày hết hạn lớn hơn hoặc bằng hôm nay; học viên hết hạn trong hôm nay vẫn được tính là còn hạn).
 - `false`: không nằm trong danh sách số luôn trả về true và học viên **đã hết hạn** hoặc **không tồn tại**.
 
 ```json
@@ -59,7 +59,7 @@ false
 
 - Nếu `phone_number` trùng một số trong danh sách, API trả về `true` và kích hoạt relay cửa **ngay mà không cần tra CSDL học viên**.
 - Danh sách được lưu tại `%LOCALAPPDATA%\GymManagement\api_always_true_phones.txt` (mỗi dòng một số; có thể phân tách bằng dấu phẩy hoặc chấm phẩy; dòng bắt đầu bằng `#` là ghi chú).
-- Có thể nhập và lưu danh sách ngay trong **Cấu hình & Dữ liệu → 4. API xác minh học viên** (chỉ tài khoản `admin`). Thay đổi có hiệu lực ngay cho request tiếp theo, không cần khởi động lại ứng dụng.
+- Có thể nhập và lưu danh sách ngay trong **Cấu hình & Dữ liệu → 5. API xác minh học viên** (chỉ tài khoản `admin`). Thay đổi có hiệu lực ngay cho request tiếp theo, không cần khởi động lại ứng dụng.
 
 ### Điều khiển relay cửa
 
@@ -126,7 +126,7 @@ GET http://127.0.0.1:5088/api/health
 
 - Dữ liệu học viên được lưu trên **MongoDB Atlas** (kết nối cấu hình thủ công trong `%LOCALAPPDATA%\GymManagement\mongodb_config.json` với các trường `ConnectionString`, `DatabaseName`). API truy vấn dữ liệu mới nhất từ MongoDB Atlas tại mỗi lần gọi nên phản ánh ngay thay đổi thêm/sửa/xóa/gia hạn trong ứng dụng.
 - ID học viên do MongoDB quản lý (`_id` / `ObjectId`); ứng dụng, UI, API và file Excel không sử dụng ID.
-- Relay USB hỗ trợ cả module **USB HID** (không tạo cổng COM) và module **serial CH340**. HID mặc định nhận dạng NOYITO/LCUS VID `5131` PID `2007` (output report `Report ID 0` + 4 byte lệnh: Kênh 1 mở `A0 01 01 A2`, đóng `A0 01 00 A1`; Kênh 2 mở `A0 02 01 A3`, đóng `A0 02 00 A2`) và dòng USBRelay VID `16C0` PID `05DF` / VID `0519` PID `2018` (feature report `FF`/`FD`). Có thể chọn **Kiểu kết nối relay** (Tự động ưu tiên HID, USB HID, hoặc Cổng COM serial), **Kênh 1 / Kênh 2**, cổng COM và làm mới thiết bị tại **Cấu hình & Dữ liệu → 5. Kết nối & kênh relay USB**; lựa chọn được lưu vào `relay_config.json` và áp dụng ngay.
+- Relay USB hỗ trợ cả module **USB HID** (không tạo cổng COM) và module **serial CH340**. HID mặc định nhận dạng NOYITO/LCUS VID `5131` PID `2007` (output report `Report ID 0` + 4 byte lệnh: Kênh 1 mở `A0 01 01 A2`, đóng `A0 01 00 A1`; Kênh 2 mở `A0 02 01 A3`, đóng `A0 02 00 A2`) và dòng USBRelay VID `16C0` PID `05DF` / VID `0519` PID `2018` (feature report `FF`/`FD`). Có thể chọn **Kiểu kết nối relay** (Tự động ưu tiên HID, USB HID, hoặc Cổng COM serial), **Kênh 1 / Kênh 2**, cổng COM và làm mới thiết bị tại **Cấu hình & Dữ liệu → 6. Kết nối & kênh relay USB**; lựa chọn được lưu vào `relay_config.json` và áp dụng ngay.
 - Module serial CH340 dùng cổng serial (mặc định `9600 8N1`); nếu có nhiều cổng hoặc module dùng lệnh khác, tạo file cấu hình tùy chọn `%LOCALAPPDATA%\GymManagement\relay_config.json`:
   ```json
   {
@@ -139,4 +139,4 @@ GET http://127.0.0.1:5088/api/health
   `"connection"` nhận `"auto"` (mặc định, ưu tiên HID rồi đến cổng COM), `"hid"` hoặc `"serial"`. Có thể để `"port": "auto"` (hoặc bỏ trống) để tự nhận cổng USB. `"channel"` mặc định là `1`; nếu có `openCommandHex`/`closeCommandHex` tùy chỉnh thì lệnh tùy chỉnh được ưu tiên hơn lệnh theo kênh (áp dụng cho cả HID output report và serial).
 - Khi đóng cửa sổ bằng nút X hoặc `Alt+F4`, ứng dụng chỉ ẩn xuống khay hệ thống; **ứng dụng và API vẫn tiếp tục chạy ngầm**.
 - Nhấp biểu tượng ở khay hệ thống để **Mở ứng dụng** hoặc chọn **Thoát ứng dụng** để dừng hẳn API và thoát tiến trình.
-- Có thể bật **Khởi động cùng Windows** trong **Cấu hình & Dữ liệu → 3. Khởi động cùng Windows** (ghi vào `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+- Có thể bật **Khởi động cùng Windows** trong **Cấu hình & Dữ liệu → 4. Khởi động cùng Windows** (ghi vào `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).

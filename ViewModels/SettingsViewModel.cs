@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -35,6 +36,18 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial int StudentCount { get; set; }
+
+    [ObservableProperty]
+    public partial string BonusDaysText { get; set; } = "1";
+
+    [ObservableProperty]
+    public partial bool IsBonusConfirmOpen { get; set; }
+
+    [ObservableProperty]
+    public partial int PendingBonusDays { get; set; }
+
+    [ObservableProperty]
+    public partial int PendingBonusStudentCount { get; set; }
 
     [ObservableProperty]
     public partial bool IsImportConfirmOpen { get; set; }
@@ -118,6 +131,7 @@ public partial class SettingsViewModel : ViewModelBase
         RefreshMongoStatus();
         StudentCount = _studentService.GetAll().Count;
         CancelImport();
+        CancelAddDaysToAll();
         RefreshStartupState();
         RefreshApiState();
         RefreshRelayPortState();
@@ -495,6 +509,71 @@ public partial class SettingsViewModel : ViewModelBase
     {
         RefreshRelayPortState();
         _notify("Đã làm mới danh sách thiết bị relay (USB HID và cổng COM).", false);
+    }
+
+    [RelayCommand]
+    private void PrepareAddDaysToAll()
+    {
+        if (!_isAdmin())
+        {
+            _notify("Chỉ tài khoản admin mới có quyền cộng ngày cho tất cả học viên.", true);
+            return;
+        }
+
+        if (!int.TryParse((BonusDaysText ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int days) ||
+            days <= 0)
+        {
+            _notify("Số ngày cộng thêm phải là số nguyên dương.", true);
+            return;
+        }
+
+        int studentCount = _studentService.GetAll().Count;
+        if (studentCount == 0)
+        {
+            _notify("Chưa có học viên nào để cộng ngày.", true);
+            return;
+        }
+
+        PendingBonusDays = days;
+        PendingBonusStudentCount = studentCount;
+        IsBonusConfirmOpen = true;
+    }
+
+    [RelayCommand]
+    private void ConfirmAddDaysToAll()
+    {
+        if (!_isAdmin())
+        {
+            CancelAddDaysToAll();
+            _notify("Chỉ tài khoản admin mới có quyền cộng ngày cho tất cả học viên.", true);
+            return;
+        }
+
+        if (!IsBonusConfirmOpen || PendingBonusDays <= 0)
+            return;
+
+        int days = PendingBonusDays;
+        try
+        {
+            int count = _studentService.AddDaysToAllStudents(days);
+            CancelAddDaysToAll();
+            Refresh();
+            _onDataChanged();
+            _notify($"Đã cộng {days} ngày vào ngày hết hạn cho {count} học viên.", false);
+        }
+        catch (Exception ex)
+        {
+            CancelAddDaysToAll();
+            _notify($"Không thể cộng ngày cho học viên: {ex.Message}", true);
+        }
+    }
+
+    [RelayCommand]
+    private void CancelAddDaysToAll()
+    {
+        IsBonusConfirmOpen = false;
+        PendingBonusDays = 0;
+        PendingBonusStudentCount = 0;
     }
 
     /// <summary>

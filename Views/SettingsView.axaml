@@ -97,11 +97,54 @@
                         </TextBlock>
                     </StackPanel>
                 </Border>
-                <!-- SECTION 3: KHỞI ĐỘNG CÙNG WINDOWS -->
+
+                <!-- SECTION 3: CỘNG NGÀY HẠN CHO TẤT CẢ HỌC VIÊN -->
                 <Border Classes="card" Padding="24">
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="3. Khởi động cùng Windows" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="3. Cộng ngày hạn cho tất cả học viên" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="Dùng để bù ngày nghỉ lễ hoặc thời gian tạm nghỉ cho toàn bộ học viên. Chỉ tài khoản admin mới có quyền thực hiện."
+                                       Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Border Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1"
+                                CornerRadius="10" Padding="16,12">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Lưu ý" FontSize="13" FontWeight="SemiBold" Foreground="#FCA5A5" />
+                                <TextBlock Text="Thao tác này cộng thêm số ngày đã nhập vào ngày hết hạn của mọi học viên (cả học viên còn hạn và đã quá hạn). Ngày đăng ký/gia hạn gần nhất được giữ nguyên và có bước xác nhận trước khi cập nhật."
+                                           FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="19" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Số ngày cộng thêm vào ngày hết hạn" Classes="label" />
+                            <Grid ColumnDefinitions="200,Auto,*" ColumnSpacing="10">
+                                <TextBox Grid.Column="0"
+                                         Classes="input"
+                                         Height="42"
+                                         PlaceholderText="Ví dụ: 3"
+                                         Text="{Binding BonusDaysText, Mode=TwoWay}" />
+                                <Button Grid.Column="1"
+                                        Classes="primary"
+                                        Content="Cộng ngày cho tất cả"
+                                        Height="42"
+                                        Command="{Binding PrepareAddDaysToAllCommand}" />
+                                <TextBlock Grid.Column="2"
+                                           VerticalAlignment="Center"
+                                           Classes="muted"
+                                           FontSize="11.5"
+                                           Text="{Binding StudentCount, StringFormat={}Áp dụng cho {0} học viên hiện có}"
+                                           TextWrapping="Wrap" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- SECTION 4: KHỞI ĐỘNG CÙNG WINDOWS -->
+                <Border Classes="card" Padding="24">
+                    <StackPanel Spacing="18">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="4. Khởi động cùng Windows" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
                             <TextBlock Text="Tự động mở ứng dụng (kèm API xác minh) mỗi khi đăng nhập Windows. Ứng dụng và API vẫn tiếp tục chạy ngầm khi đóng cửa sổ hoặc nhấn Alt+F4; dùng biểu tượng ở khay hệ thống để mở lại hoặc thoát hẳn."
                                        Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
@@ -130,11 +173,11 @@
                     </StackPanel>
                 </Border>
 
-                <!-- SECTION 4: API XÁC MINH HỌC VIÊN -->
+                <!-- SECTION 5: API XÁC MINH HỌC VIÊN -->
                 <Border Classes="card" Padding="24">
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="4. API xác minh học viên" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="5. API xác minh học viên" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
                             <TextBlock Text="API cục bộ chỉ lắng nghe trên 127.0.0.1 (cùng máy) và tự động cập nhật theo dữ liệu MongoDB Atlas mới nhất. Chỉ tài khoản admin xem được thông tin này."
                                        Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
@@ -175,7 +218,7 @@
                                      FontSize="12.5"
                                      Height="98"
                                      Text="{Binding ApiRequestExample, Mode=OneWay}" />
-                            <TextBlock Text="Kết quả trả về: JSON boolean true nếu phone_number nằm trong danh sách số luôn trả về true, hoặc tìm thấy học viên theo phone_number và còn hạn; false nếu không có trong danh sách và học viên đã hết hạn hoặc không tồn tại. Thiếu phone_number hoặc JSON sai trả mã 400."
+                            <TextBlock Text="Kết quả trả về: JSON boolean true nếu phone_number nằm trong danh sách số luôn trả về true, hoặc tìm thấy học viên theo phone_number và còn hạn (hết hạn trong hôm nay vẫn được tính là còn hạn); false nếu không có trong danh sách và học viên đã hết hạn hoặc không tồn tại. Thiếu phone_number hoặc JSON sai trả mã 400."
                                        Classes="muted" FontSize="12" TextWrapping="Wrap" />
                         </StackPanel>
 
@@ -208,11 +251,11 @@
                     </StackPanel>
                 </Border>
 
-                <!-- SECTION 5: KẾT NỐI & KÊNH RELAY USB -->
+                <!-- SECTION 6: KẾT NỐI & KÊNH RELAY USB -->
                 <Border Classes="card" Padding="24">
                     <StackPanel Spacing="18">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="5. Kết nối &amp; kênh relay USB" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+                            <TextBlock Text="6. Kết nối &amp; kênh relay USB" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
                             <TextBlock Text="Chọn kiểu kết nối (tự động ưu tiên USB HID, hoặc cổng COM serial CH340) và kênh relay (Kênh 1 hoặc Kênh 2) đấu với cửa."
                                        Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
@@ -275,6 +318,44 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
+
+        <!-- Hộp thoại xác nhận cộng ngày hạn cho tất cả học viên -->
+        <Border IsVisible="{Binding IsBonusConfirmOpen}"
+                Background="#B3000000"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch">
+            <Border Classes="card"
+                    Width="520"
+                    Padding="28"
+                    BorderBrush="#7F1D1D"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="Xác nhận cộng ngày hạn"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="#F8FAFC" />
+
+                    <TextBlock FontSize="13.5" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="21">
+                        <Run Text="Cộng thêm " />
+                        <Run Text="{Binding PendingBonusDays}" FontWeight="Bold" Foreground="#FCA5A5" />
+                        <Run Text=" ngày vào ngày hết hạn của tất cả " />
+                        <Run Text="{Binding PendingBonusStudentCount}" FontWeight="Bold" Foreground="#FCA5A5" />
+                        <Run Text=" học viên hiện có?" />
+                    </TextBlock>
+
+                    <Border Background="#301014" BorderBrush="#991B1B" BorderThickness="1" CornerRadius="9" Padding="12,10">
+                        <TextBlock Text="Ngày đăng ký/gia hạn gần nhất sẽ không thay đổi. Hành động này áp dụng ngay cho toàn bộ học viên và không thể hoàn tác; hãy xuất Excel để sao lưu trước nếu cần."
+                                   FontSize="12.5" Foreground="#FCA5A5" TextWrapping="Wrap" />
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                        <Button Classes="ghost" Content="Hủy" Width="96" Command="{Binding CancelAddDaysToAllCommand}" />
+                        <Button Classes="primary" Content="Xác nhận cộng ngày" Width="172" Command="{Binding ConfirmAddDaysToAllCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
 
         <!-- Hộp thoại xác nhận nhập Excel -->
         <Border IsVisible="{Binding IsImportConfirmOpen}"
